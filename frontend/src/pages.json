@@ -1,0 +1,120 @@
+{
+  "pages": [
+    {
+      "path": "pages/index/index",
+      "style": {
+        "navigationBarTitleText": "时光告别"
+      }
+    },
+    {
+      "path": "pages/memory/list",
+      "style": {
+        "navigationBarTitleText": "时光记忆墙"
+      }
+    },
+    {
+      "path": "pages/memory/detail",
+      "style": {
+        "navigationBarTitleText": "记忆详情"
+      }
+    },
+    {
+      "path": "pages/memory/create",
+      "style": {
+        "navigationBarTitleText": "添加记忆"
+      }
+    },
+    {
+      "path": "pages/capsule/list",
+      "style": {
+        "navigationBarTitleText": "时光胶囊"
+      }
+    },
+    {
+      "path": "pages/capsule/create",
+      "style": {
+        "navigationBarTitleText": "创建胶囊"
+      }
+    },
+    {
+      "path": "pages/capsule/detail",
+      "style": {
+        "navigationBarTitleText": "胶囊详情"
+      }
+    },
+    {
+      "path": "pages/share/list",
+      "style": {
+        "navigationBarTitleText": "共忆空间"
+      }
+    },
+    {
+      "path": "pages/share/create",
+      "style": {
+        "navigationBarTitleText": "创建逝者档案"
+      }
+    },
+    {
+      "path": "pages/memorial/list",
+      "style": {
+        "navigationBarTitleText": "实体纪念"
+      }
+    },
+    {
+      "path": "pages/memorial/order",
+      "style": {
+        "navigationBarTitleText": "下单纪念册"
+      }
+    },
+    {
+      "path": "pages/user/center",
+      "style": {
+        "navigationBarTitleText": "我的"
+      }
+    }
+  ],
+  "globalStyle": {
+    "navigationBarTextStyle": "black",
+    "navigationBarTitleText": "时光告别",
+    "navigationBarBackgroundColor": "#FFFFFF",
+    "backgroundColor": "#F5F5F5"
+  },
+  "tabBar": {
+    "color": "#999999",
+    "selectedColor": "#6B5B4E",
+    "backgroundColor": "#FFFFFF",
+    "borderStyle": "black",
+    "list": [
+      {
+        "pagePath": "pages/index/index",
+        "text": "首页",
+        "iconPath": "static/tabbar/home.png",
+        "selectedIconPath": "static/tabbar/home-active.png"
+      },
+      {
+        "pagePath": "pages/capsule/list",
+        "text": "胶囊",
+        "iconPath": "static/tabbar/capsule.png",
+        "selectedIconPath": "static/tabbar/capsule-active.png"
+      },
+      {
+        "pagePath": "pages/memorial/list",
+        "text": "纪念",
+        "iconPath": "static/tabbar/memorial.png",
+        "selectedIconPath": "static/tabbar/memorial-active.png"
+      },
+      {
+        "pagePath": "pages/user/center",
+        "text": "我的",
+        "iconPath": "static/tabbar/user.png",
+        "selectedIconPath": "static/tabbar/user-active.png"
+      }
+    ]
+  },
+  "easycom": {
+    "autoscan": true,
+    "custom": {
+      "^u-(.*)": "@/components/u-$1/u-$1.vue"
+    }
+  }
+}
