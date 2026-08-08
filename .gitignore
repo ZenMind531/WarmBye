@@ -1,22 +1,4 @@
-# Java
-backend/target/
-backend/*.class
-backend/*.jar
-backend/.mvn/
-
-# Node
-frontend/node_modules/
-frontend/dist/
-
-# IDE
-.idea/
-*.iml
-.vscode/
-
-# OS
+node_modules/
+dist/
 .DS_Store
-Thumbs.db
-
-# Env
-.env
-*.log
+*.local

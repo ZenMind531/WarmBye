@@ -1,0 +1,51 @@
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { AuthProvider, useAuth } from './store/auth'
+import Navbar from './components/Navbar'
+import Home from './pages/Home'
+import MemoryWall from './pages/MemoryWall'
+import Capsule from './pages/Capsule'
+import Share from './pages/Share'
+import Memorial from './pages/Memorial'
+import Login from './pages/Login'
+import Register from './pages/Register'
+
+function ProtectedRoute({ children }: { children: React.ReactNode }) {
+  const { isAuth, loading } = useAuth()
+  if (loading) return null
+  if (!isAuth) return <Navigate to="/login" replace />
+  return <>{children}</>
+}
+
+function GuestRoute({ children }: { children: React.ReactNode }) {
+  const { isAuth, loading } = useAuth()
+  if (loading) return null
+  if (isAuth) return <Navigate to="/" replace />
+  return <>{children}</>
+}
+
+function AuthenticatedApp() {
+  return (
+    <>
+      <Navbar />
+      <Routes>
+        <Route path="/" element={<Home />} />
+        <Route path="/login" element={<GuestRoute><Login /></GuestRoute>} />
+        <Route path="/register" element={<GuestRoute><Register /></GuestRoute>} />
+        <Route path="/memory" element={<ProtectedRoute><MemoryWall /></ProtectedRoute>} />
+        <Route path="/capsule" element={<ProtectedRoute><Capsule /></ProtectedRoute>} />
+        <Route path="/share" element={<ProtectedRoute><Share /></ProtectedRoute>} />
+        <Route path="/memorial" element={<ProtectedRoute><Memorial /></ProtectedRoute>} />
+      </Routes>
+    </>
+  )
+}
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <BrowserRouter>
+        <AuthenticatedApp />
+      </BrowserRouter>
+    </AuthProvider>
+  )
+}
