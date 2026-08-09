@@ -3,7 +3,10 @@ import { AuthProvider, useAuth } from './store/auth'
 import Navbar from './components/Navbar'
 import Home from './pages/Home'
 import MemoryWall from './pages/MemoryWall'
+import MemoryCreate from './pages/MemoryCreate'
 import Capsule from './pages/Capsule'
+import CapsuleCreate from './pages/CapsuleCreate'
+import CapsuleDetail from './pages/CapsuleDetail'
 import Share from './pages/Share'
 import Memorial from './pages/Memorial'
 import Login from './pages/Login'
@@ -32,7 +35,10 @@ function AuthenticatedApp() {
         <Route path="/login" element={<GuestRoute><Login /></GuestRoute>} />
         <Route path="/register" element={<GuestRoute><Register /></GuestRoute>} />
         <Route path="/memory" element={<ProtectedRoute><MemoryWall /></ProtectedRoute>} />
+        <Route path="/memory/create" element={<ProtectedRoute><MemoryCreate /></ProtectedRoute>} />
         <Route path="/capsule" element={<ProtectedRoute><Capsule /></ProtectedRoute>} />
+        <Route path="/capsule/create" element={<ProtectedRoute><CapsuleCreate /></ProtectedRoute>} />
+        <Route path="/capsule/:id" element={<ProtectedRoute><CapsuleDetail /></ProtectedRoute>} />
         <Route path="/share" element={<ProtectedRoute><Share /></ProtectedRoute>} />
         <Route path="/memorial" element={<ProtectedRoute><Memorial /></ProtectedRoute>} />
       </Routes>

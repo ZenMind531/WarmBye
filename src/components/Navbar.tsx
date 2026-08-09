@@ -68,13 +68,13 @@ export default function Navbar() {
   return (
     <>
       <nav className="fixed top-4 left-1/2 -translate-x-1/2 z-50" style={{ width: 'calc(100% - 20px)', maxWidth: 640 }}>
-        <div className="flex justify-center gap-0.5 px-2 py-2 relative" style={pillStyle}>
+        <div className="flex justify-center gap-0 sm:gap-0.5 px-1.5 sm:px-2 py-1.5 sm:py-2 relative" style={pillStyle}>
           {/* Nav links */}
           {items.map(item => {
             const isActive = active === item.path
             return (
               <Link key={item.path} to={item.path}
-                className="flex items-center gap-1.5 no-underline py-2 px-2 sm:px-3 rounded-full select-none relative"
+                className="flex items-center gap-1 sm:gap-1.5 no-underline py-2 px-1 sm:px-3 rounded-full select-none relative"
                 style={linkStyle(isActive)}
                 onMouseEnter={(e) => { if (!isActive) e.currentTarget.style.color = '#141413' }}
                 onMouseLeave={(e) => { if (!isActive) e.currentTarget.style.color = '#8e8b82' }}
@@ -128,7 +128,7 @@ export default function Navbar() {
           <motion.div
             initial={{ scale: 0.92, opacity: 0, y: 20 }} animate={{ scale: 1, opacity: 1, y: 0 }} exit={{ scale: 0.92, opacity: 0, y: 20 }}
             transition={{ type: 'spring', stiffness: 350, damping: 28 }}
-            className="bg-white rounded-2xl shadow-2xl p-6 sm:p-8 w-full max-w-sm relative"
+            className="bg-white rounded-2xl shadow-2xl p-5 sm:p-8 w-[90vw] max-w-sm relative"
             onClick={e => e.stopPropagation()}
             style={{ fontFamily: "'Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif" }}
           >
@@ -145,7 +145,7 @@ export default function Navbar() {
               <div className="text-[11px] text-muted-soft mb-3 bg-[#f5f0e8] px-3 py-2 rounded-lg">
                 体验账号：<span className="text-ink font-medium">13800000000</span>　密码：<span className="text-ink font-medium">123456</span>
               </div>
-              <button onClick={() => { setPhone('13800000000'); setPassword('123456'); setTimeout(handleLogin, 100) }}
+              <button onClick={async () => { try { await login('13800000000', '123456'); setShowAuth(null); reset() } catch(e: any) { setError(e.message) } }}
                 className="w-full h-10 text-primary text-sm font-medium rounded-lg border border-primary/30 hover:bg-primary/5 transition-colors mb-3">
                 一键体验
               </button>

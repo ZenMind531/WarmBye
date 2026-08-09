@@ -26,7 +26,7 @@ export default function Login() {
         <div className="text-[11px] text-muted-soft mb-3 bg-[#f5f0e8] px-3 py-2 rounded-lg">
           体验账号：<span className="text-ink font-medium">13800000000</span>　密码：<span className="text-ink font-medium">123456</span>
         </div>
-        <button onClick={() => { setPhone('13800000000'); setPassword('123456'); setTimeout(handle, 100) }}
+        <button onClick={async () => { try { await login('13800000000', '123456'); nav('/') } catch(e: any) { setError(e.message) } }}
           className="w-full h-10 text-primary text-sm font-medium rounded-lg border border-primary/30 hover:bg-primary/5 transition-colors mb-3">
           一键体验
         </button>

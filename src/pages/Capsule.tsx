@@ -1,20 +1,19 @@
+import { useState, useEffect } from 'react'
 import { ArrowLeft, Plus, Clock, Mic, Video, ChevronRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { getCapsules, type CapsuleItem } from '../store/capsuleStore'
 
-const capsules = [
-  { id: 1, title: '给女儿十八岁生日的话', type: 'voice', status: 'pending', trigger: '2030-06-15', repeat: '每年', sent: 0 },
-  { id: 2, title: '2025 新年祝福', type: 'video', status: 'delivered', trigger: '2025-01-01', repeat: '仅一次', sent: 1 },
-  { id: 3, title: '妈妈生日录音', type: 'voice', status: 'pending', trigger: '2025-09-12', repeat: '每年', sent: 3 },
-  { id: 4, title: '结婚纪念日视频', type: 'video', status: 'pending', trigger: '2025-05-20', repeat: '每年', sent: 2 },
-]
-
-const statusLabels: Record<string, { text: string; bg: string }> = {
-  pending: { text: '等待中', bg: 'rgba(204,120,92,0.12)' },
-  delivered: { text: '已送达', bg: 'rgba(91,127,94,0.12)' },
-  expired: { text: '已过期', bg: 'rgba(168,180,168,0.15)' },
+const statusLabels: Record<string, { text: string; color: string; bg: string }> = {
+  pending: { text: '等待中', color: '#C4875B', bg: 'rgba(196,135,91,0.12)' },
+  delivered: { text: '已送达', color: '#5B9F6E', bg: 'rgba(91,159,110,0.12)' },
+  expired: { text: '已过期', color: '#A8B4A8', bg: 'rgba(168,180,168,0.15)' },
 }
 
 export default function Capsule() {
+  const [capsules, setCapsules] = useState<CapsuleItem[]>([])
+
+  useEffect(() => { setCapsules(getCapsules()) }, [])
+
   return (
     <div className="min-h-screen pt-24 pb-20 px-4 sm:px-6 lg:px-8" style={{ background: '#faf9f5' }}>
       <div className="max-w-2xl mx-auto">
@@ -34,21 +33,25 @@ export default function Capsule() {
         ) : (
           <div className="space-y-3">
             {capsules.map(c => {
-              const status = statusLabels[c.status]
+              const s = statusLabels[c.status]
               return (
                 <Link key={c.id} to={`/capsule/${c.id}`} className="block bg-white rounded-xl p-5 border border-hairline hover:shadow-md transition-shadow">
                   <div className="flex items-start gap-4">
-                    <div className="w-12 h-12 rounded-xl flex items-center justify-center shrink-0" style={{ background: c.type === 'voice' ? 'rgba(204,120,92,0.1)' : 'rgba(91,127,94,0.1)' }}>
-                      {c.type === 'voice' ? <Mic className="w-5 h-5 text-primary" /> : <Video className="w-5 h-5 text-primary" />}
+                    <div className="w-12 h-12 rounded-xl flex items-center justify-center shrink-0"
+                      style={{ background: c.type === 'voice' ? 'rgba(204,120,92,0.1)' : 'rgba(91,159,110,0.1)' }}>
+                      {c.type === 'voice' ? <Mic className="w-5 h-5 text-primary" /> : <Video className="w-5 h-5" style={{ color: '#5B9F6E' }} />}
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-start justify-between gap-2">
-                        <h3 className="font-display text-lg text-ink font-medium truncate">{c.title}</h3>
-                        <span className="text-[10px] px-2 py-0.5 rounded-full font-medium shrink-0" style={{ background: status.bg, color: c.status === 'pending' ? '#a9583e' : c.status === 'delivered' ? '#5B7F5E' : '#A8B4A8' }}>{status.text}</span>
+                        <div>
+                          <h3 className="font-display text-lg text-ink font-medium">{c.title}</h3>
+                          {c.message && <p className="text-xs text-body mt-1 line-clamp-1">{c.message}</p>}
+                        </div>
+                        <span className="text-[10px] px-2 py-0.5 rounded-full font-medium shrink-0" style={{ background: s.bg, color: s.color }}>{s.text}</span>
                       </div>
-                      <div className="flex items-center gap-4 mt-2 text-xs text-muted-soft">
-                        <span className="flex items-center gap-1"><Clock className="w-3 h-3" /> {c.trigger}</span>
-                        <span>{c.repeat} · 已推送 {c.sent} 次</span>
+                      <div className="flex items-center gap-4 mt-3 text-xs text-muted-soft">
+                        <span className="flex items-center gap-1"><Clock className="w-3 h-3" /> {c.nextTriggerDate}</span>
+                        <span>{c.repeatType === 'yearly' ? '每年' : c.repeatType === 'monthly' ? '每月' : '仅一次'} · 已推送 {c.deliveryCount} 次</span>
                       </div>
                     </div>
                     <ChevronRight className="w-4 h-4 text-muted-soft shrink-0 mt-1" />

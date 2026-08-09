@@ -62,7 +62,7 @@ export default function Home() {
                 <motion.p initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: 0.6, delay: 0.5, ease: [0.16, 1, 0.3, 1] }} className="text-canvas/75 text-xs sm:text-sm md:text-base leading-[1.25]">
                   让告别有温度。在时光里，爱与记忆永不消逝。
                 </motion.p>
-                <motion.a href="/memory" initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: 0.6, delay: 0.7, ease: [0.16, 1, 0.3, 1] }} className="flex items-center gap-2 hover:gap-3 transition-all duration-300 bg-primary text-white font-medium text-sm sm:text-base rounded-lg pl-5 sm:pl-6 pr-1.5 sm:pr-2 py-2 w-fit group active:bg-primary-active">
+                <motion.a href="/memory" initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: 0.6, delay: 0.7, ease: [0.16, 1, 0.3, 1] }} className="flex items-center justify-center gap-2 hover:gap-3 transition-all duration-300 bg-primary text-white font-medium text-sm sm:text-base rounded-lg px-5 sm:px-6 py-2.5 sm:py-2 w-full sm:w-fit group active:bg-primary-active">
                   开始纪念 <span className="bg-white/20 rounded-md w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center transition-transform duration-300 group-hover:scale-110"><ArrowRight className="w-4 h-4 text-white" /></span>
                 </motion.a>
               </div>
@@ -74,7 +74,7 @@ export default function Home() {
       {/* About */}
       <AboutSection />
       {/* Memory Wall */}
-      <section className="px-4 py-20 sm:py-28 md:py-36" style={{ background: '#181715' }}>
+      <section className="px-4 py-12 sm:py-20 md:py-28" style={{ background: '#181715' }}>
         <div className="max-w-7xl mx-auto">
           <FadeUp delay={0}><span className="text-muted-soft text-[10px] sm:text-xs tracking-widest uppercase font-medium font-sans">时光记忆墙</span><h2 className="mt-4 text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-display font-normal text-canvas leading-[0.95]"><WordsPullUpMultiStyle segments={[{ text: '用影像、声音与文字，记录生命的每一刻。', className: 'font-normal text-canvas' }]} /></h2></FadeUp>
           <div className="mt-12 grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -83,17 +83,17 @@ export default function Home() {
         </div>
       </section>
       {/* Capsule */}
-      <section className="px-4 py-20 sm:py-28 md:py-36" style={{ background: '#faf9f5' }}>
+      <section className="px-4 py-12 sm:py-20 md:py-28" style={{ background: '#faf9f5' }}>
         <div className="max-w-5xl mx-auto"><FadeUp delay={0} className="text-center mb-16"><span className="text-muted-soft text-[10px] sm:text-xs tracking-widest uppercase font-medium font-sans">时光胶囊</span><h2 className="mt-4 text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-display font-normal text-ink leading-[0.95]"><WordsPullUpMultiStyle segments={[{ text: '把此刻的心声，寄给未来的家人。', className: 'font-normal' }]} /></h2></FadeUp>
           <div className="space-y-3">{capsuleFeatures.map((f, i) => <CardReveal key={f.title} delay={i * 0.1}><div className="bg-[#efe9de] border border-hairline rounded-xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6"><div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center shrink-0"><Clock className="w-5 h-5 text-primary" /></div><div><h4 className="text-ink font-display text-lg sm:text-xl font-medium">{f.title}</h4><p className="text-body text-sm mt-1 max-w-lg">{f.desc}</p></div></div></CardReveal>)}</div></div>
       </section>
       {/* Share */}
-      <section className="px-4 py-20 sm:py-28 md:py-36" style={{ background: '#f5f0e8' }}>
+      <section className="px-4 py-12 sm:py-20 md:py-28" style={{ background: '#f5f0e8' }}>
         <div className="max-w-5xl mx-auto"><FadeUp delay={0} className="text-center mb-16"><span className="text-muted-soft text-[10px] sm:text-xs tracking-widest uppercase font-medium font-sans">共忆空间</span><h2 className="mt-4 text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-display font-normal text-ink leading-[0.95]"><WordsPullUpMultiStyle segments={[{ text: '与家人一起，守护共同的情感记忆。', className: 'font-normal' }]} /></h2></FadeUp>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">{shareFeatures.map((f, i) => <CardReveal key={f.title} delay={i * 0.12}><div className="bg-[#efe9de] border border-hairline rounded-xl p-6 h-full flex flex-col text-center"><div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-4">{[BookOpen, Users, MessageCircle][i] && <BookOpen className="w-6 h-6 text-primary" />}</div><h4 className="text-ink font-display text-lg mb-2">{f.title}</h4><p className="text-body text-sm leading-relaxed">{f.desc}</p></div></CardReveal>)}</div></div>
       </section>
       {/* Memorial */}
-      <section className="px-4 py-20 sm:py-28 md:py-36" style={{ background: '#cc785c' }}>
+      <section className="px-4 py-12 sm:py-20 md:py-28" style={{ background: '#cc785c' }}>
         <div className="max-w-5xl mx-auto text-center"><FadeUp delay={0}><span className="text-white/60 text-[10px] sm:text-xs tracking-widest uppercase font-medium font-sans">实体纪念</span><h2 className="mt-4 text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-display font-normal text-white leading-[0.95]"><WordsPullUpMultiStyle segments={[{ text: '把数字记忆，变成触手可及的温暖。', className: 'font-normal text-white' }]} /></h2></FadeUp>
           <div className="mt-12 grid grid-cols-1 md:grid-cols-3 gap-4 text-left">{memorialProducts.map((p, i) => <CardReveal key={p.title} delay={i * 0.12}><div className="bg-white/15 backdrop-blur-sm border border-white/20 rounded-xl p-6 h-full flex flex-col justify-between"><div><div className="text-4xl mb-3">{p.icon}</div><h4 className="text-white font-display text-xl font-medium">{p.title}</h4><p className="text-white/70 text-sm mt-2 leading-relaxed">{p.desc}</p></div><div className="mt-6 flex items-center justify-between"><span className="text-white/80 text-sm font-medium font-sans">{p.price}</span><a href="/memorial" className="flex items-center gap-1 text-white text-sm font-medium group">了解更多 <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" /></a></div></div></CardReveal>)}</div></div>
       </section>
@@ -107,7 +107,7 @@ function AboutSection() {
   const ref = useRef(null)
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start 0.8', 'end 0.2'] })
   return (
-    <section className="px-4 py-20 sm:py-28 md:py-36 flex justify-center" style={{ background: '#faf9f5' }}>
+    <section className="px-4 py-12 sm:py-20 md:py-28 flex justify-center" style={{ background: '#faf9f5' }}>
       <div ref={ref} className="bg-[#efe9de] rounded-2xl md:rounded-[2rem] px-6 py-12 sm:px-10 sm:py-16 md:px-16 md:py-20 max-w-6xl w-full text-center border border-hairline">
         <span className="text-muted-soft text-[10px] sm:text-xs tracking-widest uppercase font-medium font-sans">关于我们</span>
         <h2 className="mt-6 text-2xl sm:text-3xl md:text-4xl lg:text-5xl xl:text-6xl max-w-3xl mx-auto leading-[0.95] sm:leading-[0.95] font-display font-normal text-ink">
