@@ -15,9 +15,15 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 import javax.crypto.SecretKey;
 import java.io.IOException;
@@ -37,6 +43,8 @@ public class SecurityConfig {
 
     private final String[] WHITE_LIST = {
             "/api/user/wx-login",
+            "/api/auth/login",
+            "/api/auth/register",
             "/api/health/**",
             "/error"
     };
@@ -53,6 +61,23 @@ public class SecurityConfig {
             )
             .addFilterBefore(jwtAuthFilter(), UsernamePasswordAuthenticationFilter.class);
         return http.build();
+    }
+
+    @Bean
+    public PasswordEncoder passwordEncoder() {
+        return new BCryptPasswordEncoder();
+    }
+
+    @Bean
+    public UrlBasedCorsConfigurationSource corsConfigurationSource() {
+        CorsConfiguration configuration = new CorsConfiguration();
+        configuration.addAllowedOrigin("http://localhost:5173");
+        configuration.addAllowedHeader("*");
+        configuration.addAllowedMethod("*");
+        configuration.setAllowCredentials(true);
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/**", configuration);
+        return source;
     }
 
     @Bean
@@ -82,8 +107,16 @@ public class SecurityConfig {
                 try {
                     String token = header.substring(7);
                     Claims claims = parseToken(token);
-                    request.setAttribute("userId", claims.get("userId", Long.class));
-                    chain.doFilter(request, response);
+                    Long userId = claims.get("userId", Long.class);
+                    request.setAttribute("userId", userId);
+                    SecurityContextHolder.getContext().setAuthentication(
+                            new UsernamePasswordAuthenticationToken(
+                                    userId, null, AuthorityUtils.NO_AUTHORITIES));
+                    try {
+                        chain.doFilter(request, response);
+                    } finally {
+                        SecurityContextHolder.clearContext();
+                    }
                 } catch (JwtException e) {
                     response.setStatus(401);
                     response.setContentType("application/json;charset=UTF-8");
@@ -117,10 +150,4 @@ public class SecurityConfig {
                 .getPayload();
     }
 
-    /**
-     * 获取当前登录用户ID（从 SecurityContext 或请求属性中获取）
-     */
-    public static Long getCurrentUserId() {
-        return 1L; // TODO: 从 SecurityContext 中获取，实际使用时改
-    }
 }

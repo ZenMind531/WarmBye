@@ -1,56 +1,10 @@
-import { ArrowLeft, Plus, Users, MessageCircle, Crown } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { ArrowLeft, Plus, UsersRound } from 'lucide-react'
 import { Link } from 'react-router-dom'
-
-const deceased = [
-  { id: 1, name: '陈国栋', relation: '父亲', dates: '1942 - 2023', avatar: 'https://picsum.photos/seed/chen/200/200', members: 8 },
-  { id: 2, name: '李秀兰', relation: '母亲', dates: '1945 - 2024', avatar: 'https://picsum.photos/seed/li/200/200', members: 6 },
-]
-
-const messages = [
-  { id: 1, user: '陈小明', content: '爸，今天路过你最爱去的那家面馆，进去吃了一碗。还是那个味道。想你了。', time: '2 小时前' },
-  { id: 2, user: '陈小红', content: '今天翻到你年轻时的照片，真帅啊。', time: '昨天 14:30' },
-  { id: 3, user: '李明', content: '陈叔，您教我的那些道理，我一直记在心里。', time: '3 天前' },
-]
+import { getSharedNotes, getSharedSpaces, type SharedSpace } from '../store/shareStore'
 
 export default function Share() {
-  return (
-    <div className="min-h-screen pt-24 pb-20 px-4 sm:px-6 lg:px-8" style={{ background: '#faf9f5' }}>
-      <div className="max-w-2xl mx-auto">
-        <div className="flex items-center justify-between mb-8">
-          <Link to="/" className="flex items-center gap-2 text-muted hover:text-ink transition-colors"><ArrowLeft className="w-4 h-4" /><span className="text-sm">返回</span></Link>
-          <h1 className="font-display text-2xl sm:text-3xl text-ink font-semibold">共忆空间</h1>
-          <Link to="/share/create" className="bg-primary text-white rounded-full w-10 h-10 flex items-center justify-center hover:bg-primary-active transition-colors"><Plus className="w-5 h-5" /></Link>
-        </div>
-
-        {/* Deceased Cards */}
-        {deceased.map(d => (
-          <Link key={d.id} to={`/share/${d.id}`} className="block bg-white rounded-xl p-5 border border-hairline hover:shadow-md transition-shadow mb-3">
-            <div className="flex items-center gap-4">
-              <img src={d.avatar} alt={d.name} className="w-16 h-16 rounded-xl object-cover" />
-              <div className="flex-1">
-                <div className="flex items-center gap-2"><h3 className="font-display text-lg text-ink font-medium">{d.name}</h3><span className="text-[10px] px-2 py-0.5 rounded-full font-medium" style={{ background: 'rgba(204,120,92,0.12)', color: '#a9583e' }}>{d.relation}</span></div>
-                <p className="text-xs text-muted-soft mt-1">{d.dates}</p>
-                <div className="flex items-center gap-1 mt-2 text-xs text-muted-soft"><Users className="w-3 h-3" /> {d.members} 位家人在此共缅</div>
-              </div>
-              <Crown className="w-4 h-4 text-primary" />
-            </div>
-          </Link>
-        ))}
-
-        {/* Recent messages */}
-        <div className="mt-8">
-          <h3 className="font-display text-lg text-ink font-medium mb-4">最近留言</h3>
-          <div className="space-y-3">
-            {messages.map(m => (
-              <div key={m.id} className="bg-white rounded-xl p-4 border border-hairline">
-                <div className="flex items-center gap-2 mb-2"><span className="font-medium text-sm text-ink">{m.user}</span><span className="text-xs text-muted-soft">{m.time}</span></div>
-                <p className="text-sm text-body leading-relaxed">{m.content}</p>
-                <div className="flex items-center gap-1 mt-3 text-xs text-primary"><MessageCircle className="w-3 h-3" /> 回复</div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-    </div>
-  )
+  const [spaces, setSpaces] = useState<SharedSpace[]>([])
+  useEffect(() => setSpaces(getSharedSpaces()), [])
+  return <main className="min-h-screen bg-[#f1f1ea] px-5 pb-20 pt-24 text-[#26372e] sm:px-8"><div className="mx-auto max-w-5xl"><header className="flex items-start justify-between border-b border-[#26372e]/25 pb-8"><div><Link to="/" className="inline-flex items-center gap-2 text-sm text-[#65746a] hover:text-[#26372e]"><ArrowLeft className="h-4 w-4" /> 回到首页</Link><p className="mt-10 text-xs tracking-[0.2em] text-[#65746a]">SHARED MEMORIES</p><h1 className="mt-4 font-display text-5xl font-normal tracking-[-0.04em]">一起记得。</h1><p className="mt-4 max-w-lg text-sm leading-7 text-[#65746a]">为一个人、一段关系，留下一间可以被家人慢慢补全的房间。</p></div><Link to="/share/create" className="mt-1 inline-flex items-center gap-2 bg-[#2f5a4b] px-3 py-2 text-sm text-[#f7f7f1]"><Plus className="h-4 w-4" /> 新建</Link></header>{spaces.length === 0 ? <section className="py-28"><UsersRound className="h-7 w-7 text-[#65746a]" /><h2 className="mt-7 font-display text-3xl font-normal">还没有共忆空间。</h2><p className="mt-4 max-w-sm text-sm leading-7 text-[#65746a]">建一间房间，再把邀请码交给愿意一起记得的人。</p><Link to="/share/create" className="mt-8 inline-flex border-b border-[#26372e] pb-1 text-sm">创建第一间 <Plus className="ml-2 h-4 w-4" /></Link></section> : <div className="divide-y divide-[#26372e]/15">{spaces.map(space => { const count = getSharedNotes(space.id).length; return <Link key={space.id} to={`/share/${space.id}`} className="grid gap-4 py-8 transition-colors hover:bg-[#e6e9df] sm:grid-cols-[1fr_auto] sm:items-end"><div><p className="text-xs tracking-[0.16em] text-[#65746a]">{space.relation || '共同记忆'}</p><h2 className="mt-3 font-display text-3xl font-normal">{space.name}</h2><p className="mt-2 max-w-xl text-sm text-[#65746a]">{space.dates || '时间还在慢慢写下去'}</p></div><p className="text-sm text-[#65746a]">{count} 段留言</p></Link> })}</div>}</div></main>
 }

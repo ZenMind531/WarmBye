@@ -26,3 +26,55 @@ h1, h2, h3, .font-display {
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   background-repeat: repeat;
 }
+
+button, a, input, textarea, select {
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (max-width: 767px) {
+  .app-shell {
+    padding-bottom: calc(72px + env(safe-area-inset-bottom));
+  }
+
+  .warmbye-nav {
+    top: auto !important;
+    bottom: max(10px, env(safe-area-inset-bottom)) !important;
+    width: calc(100% - 16px) !important;
+    max-width: none !important;
+  }
+
+  .warmbye-nav > div {
+    min-height: 56px;
+    justify-content: space-around;
+    padding: 4px 6px !important;
+  }
+
+  .warmbye-nav a,
+  .warmbye-nav button {
+    min-width: 44px;
+    min-height: 44px;
+    justify-content: center;
+    padding: 8px 7px !important;
+  }
+
+  .warmbye-nav .nav-label {
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  .warmbye-nav .nav-user-name,
+  .warmbye-nav .nav-login-label {
+    display: none;
+  }
+
+  input,
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+
+  video,
+  audio {
+    max-width: 100%;
+  }
+}

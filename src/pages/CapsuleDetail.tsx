@@ -1,71 +1,26 @@
-import { useParams, Link, useNavigate } from 'react-router-dom'
-import { ArrowLeft, Mic, Video, Trash2, CheckCircle, AlertCircle, Hourglass } from 'lucide-react'
-import { getCapsuleById, deleteCapsule, type CapsuleItem } from '../store/capsuleStore'
-import { useState, useEffect } from 'react'
+import { useEffect, useState } from 'react'
+import { ArrowLeft, Clock3, FileAudio, Film, LockKeyhole, Trash2, UnlockKeyhole } from 'lucide-react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { deleteCapsule, getCapsuleById, openCapsule, type CapsuleItem } from '../store/capsuleStore'
 
-const statusMap: Record<string, { icon: typeof Hourglass; label: string; color: string; bg: string }> = {
-  pending: { icon: Hourglass, label: '等待中', color: '#C4875B', bg: 'rgba(196,135,91,0.12)' },
-  delivered: { icon: CheckCircle, label: '已送达', color: '#5B9F6E', bg: 'rgba(91,159,110,0.12)' },
-  expired: { icon: AlertCircle, label: '已过期', color: '#A8B4A8', bg: 'rgba(168,180,168,0.15)' },
-}
+function formatDateTime(value: string) { const date = new Date(value); return Number.isNaN(date.getTime()) ? value : new Intl.DateTimeFormat('zh-CN', { dateStyle: 'full', timeStyle: 'short' }).format(date) }
 
 export default function CapsuleDetail() {
-  const { id } = useParams<{ id: string }>(); const nav = useNavigate()
-  const [capsule, setCapsule] = useState<CapsuleItem | null>(null)
+  const { id } = useParams<{ id: string }>()
+  const navigate = useNavigate()
+  const [capsule, setCapsule] = useState<CapsuleItem | null | undefined>(undefined)
+  const [mediaUrl, setMediaUrl] = useState('')
+  const [error, setError] = useState('')
 
-  useEffect(() => {
-    if (id) { const c = getCapsuleById(id); setCapsule(c || null) }
-  }, [id])
+  useEffect(() => { if (id) getCapsuleById(id).then(setCapsule).catch(() => { setError('胶囊读取失败'); setCapsule(null) }) }, [id])
+  useEffect(() => { if (!capsule?.media) { setMediaUrl(''); return }; const url = URL.createObjectURL(capsule.media); setMediaUrl(url); return () => URL.revokeObjectURL(url) }, [capsule?.media])
 
-  if (!capsule) return (
-    <div className="min-h-screen flex items-center justify-center" style={{ background: '#faf9f5' }}>
-      <div className="text-center"><p className="text-muted-soft mb-4">胶囊不存在或已被删除</p><Link to="/capsule" className="text-primary text-sm font-medium">返回列表</Link></div>
-    </div>
-  )
+  if (capsule === undefined) return <main className="min-h-screen bg-[#f1f1ea]" />
+  if (!capsule) return <main className="min-h-screen bg-[#f1f1ea] px-5 pt-32 text-center text-[#26372e]"><p>这颗胶囊已经不在这里了。</p><Link to="/capsule" className="mt-5 inline-block border-b border-[#26372e] pb-1 text-sm">回到胶囊</Link></main>
 
-  const s = statusMap[capsule.status]
-  const StatusIcon = s.icon
+  const sealed = capsule.status === 'sealed'
+  const handleOpen = async () => { try { setCapsule(await openCapsule(capsule.id)) } catch (openError) { setError(openError instanceof Error ? openError.message : '开启失败') } }
+  const handleDelete = async () => { if (!confirm(`确定删除“${capsule.title}”吗？此操作无法恢复。`)) return; try { await deleteCapsule(capsule.id); navigate('/capsule') } catch { setError('删除失败，请稍后重试') } }
 
-  return (
-    <div className="min-h-screen pt-20 pb-20 px-4 sm:px-6" style={{ background: '#faf9f5' }}>
-      <div className="max-w-lg mx-auto">
-        <div className="flex items-center justify-between mb-6">
-          <Link to="/capsule" className="flex items-center gap-2 text-muted hover:text-ink transition-colors"><ArrowLeft className="w-4 h-4" /><span className="text-sm">返回</span></Link>
-          <button onClick={() => { if (confirm('确定删除这颗胶囊？')) { deleteCapsule(capsule.id); nav('/capsule') } }}
-            className="text-muted-soft hover:text-red-500 transition-colors"><Trash2 className="w-4 h-4" /></button>
-        </div>
-
-        {/* Type banner */}
-        <div className="flex items-center gap-3 mb-6">
-          <div className="w-16 h-16 rounded-2xl flex items-center justify-center" style={{ background: capsule.type === 'voice' ? 'rgba(204,120,92,0.12)' : 'rgba(91,159,110,0.12)' }}>
-            {capsule.type === 'voice' ? <Mic className="w-7 h-7 text-primary" /> : <Video className="w-7 h-7" style={{ color: '#5B9F6E' }} />}
-          </div>
-          <div>
-            <h1 className="font-display text-2xl text-ink font-semibold">{capsule.title}</h1>
-            <span className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full font-medium mt-1" style={{ background: s.bg, color: s.color }}><StatusIcon className="w-3 h-3" />{s.label}</span>
-          </div>
-        </div>
-
-        {/* Message */}
-        {capsule.message && (
-          <div className="bg-white rounded-2xl p-6 border border-hairline mb-4">
-            <p className="text-xs text-muted-soft mb-2 font-medium">附言</p>
-            <p className="text-sm text-body leading-relaxed">{capsule.message}</p>
-          </div>
-        )}
-
-        {/* Info grid */}
-        <div className="bg-white rounded-2xl p-6 border border-hairline">
-          <div className="grid grid-cols-2 gap-4">
-            <div><p className="text-xs text-muted-soft mb-1">触发规则</p><p className="text-sm text-ink font-medium">{capsule.triggerRule === 'birthday' ? '生日' : capsule.triggerRule === 'death_anniversary' ? '忌日' : capsule.triggerRule === 'spring_festival' ? '春节' : capsule.triggerRule === 'mid_autumn' ? '中秋' : capsule.triggerRule}</p></div>
-            <div><p className="text-xs text-muted-soft mb-1">重复方式</p><p className="text-sm text-ink font-medium">{capsule.repeatType === 'yearly' ? '每年' : capsule.repeatType === 'monthly' ? '每月' : '仅一次'}</p></div>
-            <div><p className="text-xs text-muted-soft mb-1">下次推送</p><p className="text-sm text-ink font-medium">{capsule.nextTriggerDate}</p></div>
-            <div><p className="text-xs text-muted-soft mb-1">已推送</p><p className="text-sm text-ink font-medium">{capsule.deliveryCount} 次</p></div>
-          </div>
-        </div>
-
-        <p className="text-center text-[11px] text-muted-soft mt-6">创建于 {capsule.createdAt}</p>
-      </div>
-    </div>
-  )
+  return <main className="min-h-screen bg-[#f1f1ea] px-5 pb-20 pt-24 text-[#26372e] sm:px-8"><div className="mx-auto max-w-3xl"><header className="flex items-center justify-between"><Link to="/capsule" className="inline-flex items-center gap-2 text-sm text-[#65746a] hover:text-[#26372e]"><ArrowLeft className="h-4 w-4" /> 返回胶囊</Link><button onClick={() => void handleDelete()} aria-label="删除胶囊" className="p-2 text-[#8a5144] hover:text-[#652f26]"><Trash2 className="h-4 w-4" /></button></header><section className="mt-14 border-y border-[#26372e]/25 py-10 text-center">{sealed ? <LockKeyhole className="mx-auto h-7 w-7 text-[#65746a]" /> : <UnlockKeyhole className="mx-auto h-7 w-7 text-[#2f5a4b]" />}<p className="mt-6 text-xs tracking-[0.2em] text-[#65746a]">{sealed ? 'SEALED UNTIL' : capsule.status === 'ready' ? 'READY TO OPEN' : 'OPENED'}</p><h1 className="mt-4 font-display text-5xl font-normal tracking-[-0.04em]">{capsule.title}</h1><p className="mt-5 flex items-center justify-center gap-2 text-sm text-[#65746a]"><Clock3 className="h-4 w-4" /> {formatDateTime(capsule.unlockAt)}</p></section>{error && <p className="mt-6 text-sm text-[#8a5144]">{error}</p>}{sealed ? <section className="py-14 text-center"><p className="mx-auto max-w-md text-sm leading-8 text-[#65746a]">这段时光还在安静地等待。到设定的时刻，它会在这里准备好。</p><div className="mt-8 inline-flex items-center gap-2 border-b border-[#26372e]/25 pb-2 text-sm text-[#526258]"><LockKeyhole className="h-4 w-4" /> 尚未到开启时间</div></section> : <section className="py-10">{capsule.status === 'ready' && <div className="text-center"><p className="mx-auto max-w-md text-sm leading-8 text-[#526258]">时间到了。现在，你可以决定是否打开它。</p><button onClick={() => void handleOpen()} className="mt-8 inline-flex items-center gap-2 bg-[#2f5a4b] px-6 py-3.5 text-sm text-[#f7f7f1] hover:bg-[#263f35]"><UnlockKeyhole className="h-4 w-4" /> 现在开启</button></div>}{capsule.status === 'opened' && <article className="mx-auto max-w-2xl"><p className="text-center text-xs tracking-[0.18em] text-[#65746a]">THE CAPSULE IS OPEN</p>{capsule.message && <p className="mt-10 whitespace-pre-wrap border-y border-[#26372e]/20 py-8 font-display text-2xl font-normal leading-10">{capsule.message}</p>}{mediaUrl && <div className="mt-8">{capsule.type === 'voice' ? <div className="border-y border-[#26372e]/20 py-5"><div className="mb-3 flex items-center gap-2 text-sm text-[#526258]"><FileAudio className="h-4 w-4" /> {capsule.mediaName || '一段声音'}</div><audio controls className="w-full" src={mediaUrl} /></div> : <div><div className="mb-3 flex items-center gap-2 text-sm text-[#526258]"><Film className="h-4 w-4" /> {capsule.mediaName || '一段影像'}</div><video controls playsInline className="w-full bg-[#d9ddd2]" src={mediaUrl} /></div>}</div>}<p className="mt-10 text-center text-xs text-[#65746a]">开启于 {capsule.openedAt ? formatDateTime(capsule.openedAt) : ''}</p></article>}</section>}</div></main>
 }

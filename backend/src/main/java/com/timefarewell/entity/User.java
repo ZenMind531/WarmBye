@@ -26,6 +26,8 @@ public class User {
     /** 手机号 */
     private String phone;
 
+    private String passwordHash;
+
     /** 创建时间 */
     @TableField(fill = FieldFill.INSERT)
     private LocalDateTime createdAt;

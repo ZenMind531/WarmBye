@@ -1,67 +1,14 @@
-import { useState, useEffect } from 'react'
-import { ArrowLeft, Plus, Clock, Mic, Video, ChevronRight } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { ArrowLeft, Clock3, LockKeyhole, Plus, UnlockKeyhole } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { getCapsules, type CapsuleItem } from '../store/capsuleStore'
 
-const statusLabels: Record<string, { text: string; color: string; bg: string }> = {
-  pending: { text: '等待中', color: '#C4875B', bg: 'rgba(196,135,91,0.12)' },
-  delivered: { text: '已送达', color: '#5B9F6E', bg: 'rgba(91,159,110,0.12)' },
-  expired: { text: '已过期', color: '#A8B4A8', bg: 'rgba(168,180,168,0.15)' },
-}
+function statusOf(capsule: CapsuleItem) { return capsule.status === 'sealed' ? { label: '仍在封存', icon: LockKeyhole, color: '#65746a' } : capsule.status === 'ready' ? { label: '可以开启', icon: UnlockKeyhole, color: '#2f5a4b' } : { label: '已经开启', icon: UnlockKeyhole, color: '#65746a' } }
+function dateTime(value: string) { const date = new Date(value); return Number.isNaN(date.getTime()) ? value : new Intl.DateTimeFormat('zh-CN', { dateStyle: 'long', timeStyle: 'short' }).format(date) }
 
 export default function Capsule() {
   const [capsules, setCapsules] = useState<CapsuleItem[]>([])
-
-  useEffect(() => { setCapsules(getCapsules()) }, [])
-
-  return (
-    <div className="min-h-screen pt-24 pb-20 px-4 sm:px-6 lg:px-8" style={{ background: '#faf9f5' }}>
-      <div className="max-w-2xl mx-auto">
-        <div className="flex items-center justify-between mb-8">
-          <Link to="/" className="flex items-center gap-2 text-muted hover:text-ink transition-colors"><ArrowLeft className="w-4 h-4" /><span className="text-sm">返回</span></Link>
-          <h1 className="font-display text-2xl sm:text-3xl text-ink font-semibold">时光胶囊</h1>
-          <Link to="/capsule/create" className="bg-primary text-white rounded-full w-10 h-10 flex items-center justify-center hover:bg-primary-active transition-colors"><Plus className="w-5 h-5" /></Link>
-        </div>
-
-        {capsules.length === 0 ? (
-          <div className="text-center py-32">
-            <div className="text-6xl mb-4">💊</div>
-            <p className="text-ink font-display text-xl mb-2">还没有时光胶囊</p>
-            <p className="text-muted-soft text-sm mb-6">创建第一颗胶囊，把心声寄给未来</p>
-            <Link to="/capsule/create" className="inline-flex items-center gap-2 bg-primary text-white px-6 py-3 rounded-full text-sm font-medium hover:bg-primary-active transition-colors"><Plus className="w-4 h-4" /> 创建胶囊</Link>
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {capsules.map(c => {
-              const s = statusLabels[c.status]
-              return (
-                <Link key={c.id} to={`/capsule/${c.id}`} className="block bg-white rounded-xl p-5 border border-hairline hover:shadow-md transition-shadow">
-                  <div className="flex items-start gap-4">
-                    <div className="w-12 h-12 rounded-xl flex items-center justify-center shrink-0"
-                      style={{ background: c.type === 'voice' ? 'rgba(204,120,92,0.1)' : 'rgba(91,159,110,0.1)' }}>
-                      {c.type === 'voice' ? <Mic className="w-5 h-5 text-primary" /> : <Video className="w-5 h-5" style={{ color: '#5B9F6E' }} />}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <h3 className="font-display text-lg text-ink font-medium">{c.title}</h3>
-                          {c.message && <p className="text-xs text-body mt-1 line-clamp-1">{c.message}</p>}
-                        </div>
-                        <span className="text-[10px] px-2 py-0.5 rounded-full font-medium shrink-0" style={{ background: s.bg, color: s.color }}>{s.text}</span>
-                      </div>
-                      <div className="flex items-center gap-4 mt-3 text-xs text-muted-soft">
-                        <span className="flex items-center gap-1"><Clock className="w-3 h-3" /> {c.nextTriggerDate}</span>
-                        <span>{c.repeatType === 'yearly' ? '每年' : c.repeatType === 'monthly' ? '每月' : '仅一次'} · 已推送 {c.deliveryCount} 次</span>
-                      </div>
-                    </div>
-                    <ChevronRight className="w-4 h-4 text-muted-soft shrink-0 mt-1" />
-                  </div>
-                </Link>
-              )
-            })}
-          </div>
-        )}
-      </div>
-    </div>
-  )
+  const [error, setError] = useState('')
+  useEffect(() => { getCapsules().then(setCapsules).catch(() => setError('胶囊读取失败，请检查本地存储权限')) }, [])
+  return <main className="min-h-screen bg-[#f1f1ea] px-5 pb-20 pt-24 text-[#26372e] sm:px-8"><div className="mx-auto max-w-5xl"><header className="flex items-start justify-between gap-4 border-b border-[#26372e]/25 pb-8"><div><Link to="/" className="inline-flex items-center gap-2 text-sm text-[#65746a] hover:text-[#26372e]"><ArrowLeft className="h-4 w-4" /> 回到首页</Link><p className="mt-10 text-xs tracking-[0.2em] text-[#65746a]">TIME CAPSULES</p><h1 className="mt-4 font-display text-4xl font-normal tracking-[-0.04em] sm:text-5xl">给未来的信。</h1></div><Link to="/capsule/create" className="mt-1 inline-flex min-h-11 shrink-0 items-center gap-2 bg-[#2f5a4b] px-3 text-sm text-[#f7f7f1]"><Plus className="h-4 w-4" /> 封存</Link></header>{error && <p className="mt-5 text-sm text-[#8a5144]">{error}</p>}{capsules.length === 0 ? <div className="py-28"><p className="font-display text-3xl font-normal">还没有信被交给未来。</p><p className="mt-4 max-w-sm text-sm leading-7 text-[#65746a]">选一个日子，把现在的声音、影像或文字暂时封起来。</p><Link to="/capsule/create" className="mt-8 inline-flex border-b border-[#26372e] pb-1 text-sm">写下第一封 <Plus className="ml-2 h-4 w-4" /></Link></div> : <div className="divide-y divide-[#26372e]/15">{capsules.map(capsule => { const state = statusOf(capsule); const Icon = state.icon; return <Link key={capsule.id} to={`/capsule/${capsule.id}`} className="grid gap-4 py-7 transition-colors hover:bg-[#e6e9df] sm:grid-cols-[1fr_auto] sm:items-center"><div><div className="flex items-center gap-2 text-xs" style={{ color: state.color }}><Icon className="h-3.5 w-3.5" />{state.label}</div><h2 className="mt-3 font-display text-2xl font-normal">{capsule.title}</h2>{capsule.message && <p className="mt-2 line-clamp-1 max-w-xl text-sm text-[#65746a]">{capsule.message}</p>}</div><p className="flex items-center gap-2 text-sm text-[#65746a]"><Clock3 className="h-4 w-4" /> {dateTime(capsule.unlockAt)}</p></Link> })}</div>}</div></main>
 }

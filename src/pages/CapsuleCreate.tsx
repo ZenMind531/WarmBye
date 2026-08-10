@@ -1,120 +1,53 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { ArrowLeft, FileAudio, Film, Mic, Upload, Video } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ArrowLeft, Mic, Video } from 'lucide-react'
 import { saveCapsule, type CapsuleItem } from '../store/capsuleStore'
-
-const triggerOptions = ['生日', '忌日', '春节', '中秋', '自定义']
-const repeatOptions = ['每年', '仅一次', '每月']
 
 export default function CapsuleCreate() {
   const nav = useNavigate()
+  const mediaInput = useRef<HTMLInputElement>(null)
   const [title, setTitle] = useState('')
   const [type, setType] = useState<'voice' | 'video'>('voice')
   const [message, setMessage] = useState('')
-  const [triggerRule, setTriggerRule] = useState('birthday')
-  const [triggerDate, setTriggerDate] = useState('')
-  const [repeatType, setRepeatType] = useState('yearly')
-  const [loading, setLoading] = useState(false)
+  const [unlockAt, setUnlockAt] = useState('')
+  const [media, setMedia] = useState<File | null>(null)
   const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
+
+  const handleMedia = (file: File | undefined) => {
+    if (!file) return
+    if (type === 'voice' && !file.type.startsWith('audio/')) return setError('语音胶囊请选择音频文件')
+    if (type === 'video' && !file.type.startsWith('video/')) return setError('视频胶囊请选择视频文件')
+    setMedia(file); setError('')
+  }
+
+  const selectTypeAndUpload = (nextType: 'voice' | 'video') => {
+    setType(nextType)
+    setMedia(null)
+    requestAnimationFrame(() => mediaInput.current?.click())
+  }
 
   const handleCreate = async () => {
     setError('')
-    if (!title.trim()) return setError('请输入胶囊名称')
+    if (!title.trim()) return setError('请为这颗胶囊写一个名称')
+    if (!message.trim() && !media) return setError('写一段话，或放入一份音频/视频')
+    if (!unlockAt) return setError('请设定开启时间')
+    if (new Date(unlockAt).getTime() <= Date.now()) return setError('开启时间需要晚于现在')
     setLoading(true)
-
-    const capsule: CapsuleItem = {
-      id: Date.now().toString(36),
-      title: title.trim(),
-      type,
-      message: message.trim(),
-      triggerRule: triggerRule === '自定义' ? 'custom' : ['birthday', 'death_anniversary', 'spring_festival', 'mid_autumn', 'custom'][triggerOptions.indexOf(triggerRule)],
-      triggerDate,
-      repeatType: ['yearly', 'once', 'monthly'][repeatOptions.indexOf(repeatType)],
-      status: 'pending',
-      deliveryCount: 0,
-      createdAt: new Date().toISOString().split('T')[0],
-      nextTriggerDate: triggerDate || '待设定',
-    }
-
-    saveCapsule(capsule)
-    nav('/capsule')
+    try {
+      const capsule: CapsuleItem = {
+        id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
+        title: title.trim(), type, message: message.trim(), unlockAt,
+        status: 'sealed', createdAt: new Date().toISOString(),
+        media: media ?? undefined, mediaName: media?.name,
+      }
+      await saveCapsule(capsule)
+      nav('/capsule')
+    } catch (createError) {
+      console.error('[Capsule] save failed:', createError)
+      setError('封存失败，请检查浏览器的本地存储权限')
+    } finally { setLoading(false) }
   }
 
-  return (
-    <div className="min-h-screen pt-20 pb-20 px-4 sm:px-6" style={{ background: '#faf9f5' }}>
-      <div className="max-w-lg mx-auto">
-        <Link to="/capsule" className="inline-flex items-center gap-2 text-muted hover:text-ink transition-colors mb-6"><ArrowLeft className="w-4 h-4" /><span className="text-sm">返回</span></Link>
-        <h1 className="font-display text-2xl text-ink font-semibold mb-6">封存一颗时光胶囊</h1>
-
-        {error && <div className="text-xs text-red-500 mb-4 bg-red-50 px-4 py-3 rounded-xl">{error}</div>}
-
-        <div className="bg-white rounded-2xl p-6 border border-hairline space-y-5">
-          {/* Title */}
-          <div>
-            <label className="text-xs text-muted font-medium mb-1.5 block">胶囊名称</label>
-            <input value={title} onChange={e => setTitle(e.target.value)} placeholder="给这颗胶囊起个名字" className="w-full h-11 px-4 rounded-xl text-sm bg-[#f8f7f4] border border-hairline focus:border-primary focus:outline-none" />
-          </div>
-
-          {/* Type */}
-          <div>
-            <label className="text-xs text-muted font-medium mb-1.5 block">类型</label>
-            <div className="grid grid-cols-2 gap-3">
-              {[
-                { t: 'voice' as const, icon: Mic, label: '录音胶囊', desc: '录一段语音' },
-                { t: 'video' as const, icon: Video, label: '视频胶囊', desc: '录一段视频' },
-              ].map(o => (
-                <button key={o.t} onClick={() => setType(o.t)}
-                  className="flex flex-col items-center gap-2 p-4 rounded-xl border-2 transition-all"
-                  style={{ borderColor: type === o.t ? '#cc785c' : '#e6dfd8', background: type === o.t ? 'rgba(204,120,92,0.06)' : '#faf9f5' }}>
-                  <o.icon className="w-6 h-6" style={{ color: type === o.t ? '#cc785c' : '#A8B4A8' }} />
-                  <span className="text-sm font-medium" style={{ color: type === o.t ? '#141413' : '#8e8b82' }}>{o.label}</span>
-                  <span className="text-[11px]" style={{ color: type === o.t ? '#a9583e' : '#A8B4A8' }}>{o.desc}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Message */}
-          <div>
-            <label className="text-xs text-muted font-medium mb-1.5 block">附言（选填）</label>
-            <textarea value={message} onChange={e => setMessage(e.target.value)} placeholder="想说给家人的话..." rows={3}
-              className="w-full px-4 py-3 rounded-xl text-sm bg-[#f8f7f4] border border-hairline focus:border-primary focus:outline-none resize-none" />
-          </div>
-
-          {/* Trigger */}
-          <div>
-            <label className="text-xs text-muted font-medium mb-1.5 block">触发规则</label>
-            <div className="flex gap-2 flex-wrap mb-3">
-              {triggerOptions.map(o => (
-                <button key={o} onClick={() => setTriggerRule(o)}
-                  className="px-3 py-1.5 rounded-full text-xs font-medium transition-colors"
-                  style={{ background: triggerRule === o ? 'rgba(204,120,92,0.15)' : '#f5f0e8', color: triggerRule === o ? '#a9583e' : '#8e8b82' }}>{o}</button>
-              ))}
-            </div>
-            {triggerRule === '自定义' && (
-              <input type="date" value={triggerDate} onChange={e => setTriggerDate(e.target.value)}
-                className="w-full h-11 px-4 rounded-xl text-sm bg-[#f8f7f4] border border-hairline focus:border-primary focus:outline-none" />
-            )}
-          </div>
-
-          {/* Repeat */}
-          <div>
-            <label className="text-xs text-muted font-medium mb-1.5 block">重复</label>
-            <div className="flex gap-2">
-              {repeatOptions.map(o => (
-                <button key={o} onClick={() => setRepeatType(o)}
-                  className="px-4 py-1.5 rounded-full text-xs font-medium transition-colors"
-                  style={{ background: repeatType === o ? 'rgba(204,120,92,0.15)' : '#f5f0e8', color: repeatType === o ? '#a9583e' : '#8e8b82' }}>{o}</button>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        <button onClick={handleCreate} disabled={loading}
-          className="w-full h-12 bg-primary text-white rounded-xl text-sm font-medium hover:bg-primary-active transition-colors disabled:opacity-60 mt-6">
-          💊 封存胶囊
-        </button>
-      </div>
-    </div>
-  )
+  return <main className="min-h-screen bg-[#f1f1ea] px-5 pb-20 pt-24 text-[#26372e] sm:px-8"><div className="mx-auto max-w-2xl"><Link to="/capsule" className="inline-flex items-center gap-2 text-sm text-[#65746a] hover:text-[#26372e]"><ArrowLeft className="h-4 w-4" /> 返回胶囊</Link><header className="mt-12 border-b border-[#26372e]/25 pb-8"><p className="text-xs tracking-[0.2em] text-[#65746a]">SEAL A MOMENT</p><h1 className="mt-4 font-display text-5xl font-normal tracking-[-0.04em]">写给未来的<br />一段时光。</h1><p className="mt-5 max-w-md text-sm leading-7 text-[#65746a]">它会被安静地封存，到你设定的时刻才可以开启。</p></header>{error && <p className="mt-6 border-l-2 border-[#8a5144] bg-[#eee1d9] px-4 py-3 text-sm text-[#753d33]">{error}</p>}<div className="mt-10 space-y-9"><label className="block"><span className="text-xs tracking-[0.14em] text-[#65746a]">给它一个名字</span><input value={title} onChange={event => setTitle(event.target.value)} placeholder="例如：今年生日时打开" className="mt-3 w-full border-b border-[#26372e]/30 bg-transparent py-3 text-xl outline-none placeholder:text-[#9aa59d] focus:border-[#2f5a4b]" /></label><section><p className="text-xs tracking-[0.14em] text-[#65746a]">你想留下什么</p><div className="mt-3 grid grid-cols-2 border-y border-[#26372e]/20"><button onClick={() => selectTypeAndUpload('voice')} className={`flex items-center gap-3 py-4 text-left ${type === 'voice' ? 'text-[#26372e]' : 'text-[#65746a]'}`}><Mic className="h-5 w-5" /> 上传声音</button><button onClick={() => selectTypeAndUpload('video')} className={`flex items-center gap-3 border-l border-[#26372e]/20 py-4 pl-5 text-left ${type === 'video' ? 'text-[#26372e]' : 'text-[#65746a]'}`}><Video className="h-5 w-5" /> 上传影像</button></div><p className="mt-2 text-xs text-[#65746a]">点击后会立即打开文件选择器。</p></section><label className="block"><span className="text-xs tracking-[0.14em] text-[#65746a]">想说的话</span><textarea value={message} onChange={event => setMessage(event.target.value)} placeholder="此刻的心情、想留给未来的人，或一件不想忘记的小事。" rows={5} className="mt-3 w-full resize-none border-y border-[#26372e]/20 bg-transparent px-0 py-4 text-sm leading-8 outline-none placeholder:text-[#9aa59d] focus:border-[#2f5a4b]" /></label><section><p className="text-xs tracking-[0.14em] text-[#65746a]">附上一份{type === 'voice' ? '音频' : '视频'}（可选）</p><input ref={mediaInput} type="file" accept={type === 'voice' ? 'audio/*' : 'video/*'} className="hidden" onChange={event => handleMedia(event.target.files?.[0])} /><button onClick={() => mediaInput.current?.click()} className="mt-3 flex w-full items-center justify-between border-y border-dashed border-[#26372e]/25 py-5 text-left text-sm text-[#526258]">{media ? <span className="flex items-center gap-2">{type === 'voice' ? <FileAudio className="h-5 w-5" /> : <Film className="h-5 w-5" />}{media.name}</span> : <span className="flex items-center gap-2"><Upload className="h-5 w-5" />选择文件</span>}<span className="text-xs text-[#65746a]">{media ? '更换' : '可不选'}</span></button></section><label className="block"><span className="text-xs tracking-[0.14em] text-[#65746a]">什么时候开启</span><input type="datetime-local" value={unlockAt} min={new Date(Date.now() + 60_000).toISOString().slice(0, 16)} onChange={event => setUnlockAt(event.target.value)} className="mt-3 w-full border-b border-[#26372e]/30 bg-transparent py-3 text-base outline-none focus:border-[#2f5a4b]" /></label></div><button onClick={() => void handleCreate()} disabled={loading} className="mt-12 inline-flex items-center gap-2 bg-[#2f5a4b] px-6 py-3.5 text-sm text-[#f7f7f1] hover:bg-[#263f35] disabled:opacity-60">{loading ? '正在封存…' : '封存这段时光'}</button></div></main>
 }

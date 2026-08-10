@@ -9,7 +9,6 @@ const items = [
   { path: '/memory', label: '记忆墙', icon: '🖼️' },
   { path: '/capsule', label: '时光胶囊', icon: '💊' },
   { path: '/share', label: '共忆空间', icon: '🤝' },
-  { path: '/memorial', label: '实体纪念', icon: '📖' },
 ]
 
 export default function Navbar() {
@@ -49,12 +48,9 @@ export default function Navbar() {
   const handleKeyDown = (e: React.KeyboardEvent, action: () => void) => { if (e.key === 'Enter') action() }
 
   const pillStyle: React.CSSProperties = {
-    backdropFilter: 'blur(16px) saturate(180%)',
-    WebkitBackdropFilter: 'blur(16px) saturate(180%)',
-    background: 'rgba(250, 249, 245, 0.72)',
-    border: '1px solid rgba(230, 223, 216, 0.6)',
-    boxShadow: '0 8px 32px rgba(20,20,19,0.08), inset 0 1px 0 rgba(255,255,255,0.6), inset 0 -1px 0 rgba(255,255,255,0.2)',
-    borderRadius: '999rem',
+    background: 'rgba(241, 241, 234, 0.96)',
+    border: '1px solid rgba(38, 55, 46, 0.12)',
+    borderRadius: '0',
   }
 
   const linkStyle = (isActive: boolean): React.CSSProperties => ({
@@ -67,7 +63,7 @@ export default function Navbar() {
 
   return (
     <>
-      <nav className="fixed top-4 left-1/2 -translate-x-1/2 z-50" style={{ width: 'calc(100% - 20px)', maxWidth: 640 }}>
+      <nav className="warmbye-nav fixed top-4 left-1/2 -translate-x-1/2 z-50" style={{ width: 'calc(100% - 20px)', maxWidth: 640 }}>
         <div className="flex justify-center gap-0 sm:gap-0.5 px-1.5 sm:px-2 py-1.5 sm:py-2 relative" style={pillStyle}>
           {/* Nav links */}
           {items.map(item => {
@@ -80,8 +76,7 @@ export default function Navbar() {
                 onMouseLeave={(e) => { if (!isActive) e.currentTarget.style.color = '#8e8b82' }}
               >
                 {isActive && <motion.div layoutId="nav-active-bg" className="absolute inset-1 rounded-full" style={{ background: 'rgba(204,120,92,0.18)' }} transition={{ type: 'spring', stiffness: 400, damping: 30 }} />}
-                <span className="relative z-10" style={{ fontSize: 15, lineHeight: 1 }}>{item.icon}</span>
-                <span className="hidden sm:inline relative z-10">{item.label}</span>
+                <span className="nav-label relative z-10">{item.label}</span>
               </Link>
             )
           })}
@@ -93,7 +88,7 @@ export default function Navbar() {
                 className="flex items-center gap-1.5 no-underline py-2 px-2 sm:px-3 rounded-full select-none"
                 style={linkStyle(false)}>
                 <User className="w-4 h-4" />
-                <span className="hidden sm:inline max-w-[56px] truncate">{user?.name}</span>
+              <span className="nav-user-name hidden sm:inline max-w-[56px] truncate">{user?.name}</span>
               </button>
               {showUserMenu && (
                 <>
@@ -111,7 +106,7 @@ export default function Navbar() {
               className="flex items-center gap-1.5 no-underline py-2 px-2 sm:px-3 rounded-full select-none"
               style={linkStyle(false)}>
               <span style={{ fontSize: 15, lineHeight: 1 }}>👤</span>
-              <span className="hidden sm:inline">登录</span>
+              <span className="nav-login-label hidden sm:inline">登录</span>
             </button>
           )}
         </div>

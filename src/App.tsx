@@ -8,7 +8,8 @@ import Capsule from './pages/Capsule'
 import CapsuleCreate from './pages/CapsuleCreate'
 import CapsuleDetail from './pages/CapsuleDetail'
 import Share from './pages/Share'
-import Memorial from './pages/Memorial'
+import ShareCreate from './pages/ShareCreate'
+import ShareDetail from './pages/ShareDetail'
 import Login from './pages/Login'
 import Register from './pages/Register'
 
@@ -28,7 +29,7 @@ function GuestRoute({ children }: { children: React.ReactNode }) {
 
 function AuthenticatedApp() {
   return (
-    <>
+    <div className="app-shell">
       <Navbar />
       <Routes>
         <Route path="/" element={<Home />} />
@@ -40,9 +41,10 @@ function AuthenticatedApp() {
         <Route path="/capsule/create" element={<ProtectedRoute><CapsuleCreate /></ProtectedRoute>} />
         <Route path="/capsule/:id" element={<ProtectedRoute><CapsuleDetail /></ProtectedRoute>} />
         <Route path="/share" element={<ProtectedRoute><Share /></ProtectedRoute>} />
-        <Route path="/memorial" element={<ProtectedRoute><Memorial /></ProtectedRoute>} />
+        <Route path="/share/create" element={<ProtectedRoute><ShareCreate /></ProtectedRoute>} />
+        <Route path="/share/:id" element={<ProtectedRoute><ShareDetail /></ProtectedRoute>} />
       </Routes>
-    </>
+    </div>
   )
 }
 

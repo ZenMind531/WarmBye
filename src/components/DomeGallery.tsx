@@ -5,19 +5,45 @@ import './DomeGallery.css'
 const DEFAULTS = { maxVerticalRotationDeg: 5, dragSensitivity: 20, enlargeTransitionMs: 400, segments: 35 }
 const clamp = (v: number, min: number, max: number) => Math.min(Math.max(v, min), max)
 const normalizeAngle = (d: number) => ((d % 360) + 360) % 360
-const wrapAngleSigned = (deg: number) => { const a = (((deg + 180) % 360) + 360) % 360; return a - 180 }
 const getDataNumber = (el: HTMLElement, name: string, fallback: number) => { const attr = (el as any).dataset[name] ?? el.getAttribute(`data-${name}`); const n = attr == null ? NaN : parseFloat(attr); return Number.isFinite(n) ? n : fallback }
 
-function buildItems(pool: (string | { src: string; alt?: string; desc?: string; date?: string })[], seg: number) {
-  const xCols = Array.from({ length: seg }, (_, i) => -37 + i * 2)
+function buildItems(pool: (string | { src: string; alt?: string; desc?: string; date?: string; isLive?: boolean; videoSrc?: string })[], seg: number): { items: any[]; maxAngleX: number; maxAngleY: number } {
+  const normalizedImages = pool.map(image => typeof image === 'string' ? { src: image, alt: '', desc: '', date: '', isLive: false, videoSrc: '' } : { src: image.src || '', alt: image.alt || '', desc: (image as any).desc || '', date: (image as any).date || '', isLive: !!(image as any).isLive, videoSrc: (image as any).videoSrc || '' })
+
+  const valid = normalizedImages.filter(img => img.src)
+  if (valid.length === 0) return { items: [], maxAngleX: 0, maxAngleY: 0 }
+
+  // Use original coordinate system: 35 cols, 5 rows each
   const evenYs = [-4, -2, 0, 2, 4], oddYs = [-3, -1, 1, 3, 5]
-  const coords = xCols.flatMap((x, c) => { const ys = c % 2 === 0 ? evenYs : oddYs; return ys.map(y => ({ x, y, sizeX: 2, sizeY: 2 })) })
-  const totalSlots = coords.length
-  if (pool.length === 0) return coords.map(c => ({ ...c, src: '', alt: '', desc: '', date: '' }))
-  const normalizedImages = pool.map(image => typeof image === 'string' ? { src: image, alt: '', desc: '', date: '' } : { src: image.src || '', alt: image.alt || '', desc: (image as any).desc || '', date: (image as any).date || '' })
-  const usedImages = Array.from({ length: totalSlots }, (_, i) => normalizedImages[i % normalizedImages.length])
-  for (let i = 1; i < usedImages.length; i++) { if (usedImages[i].src === usedImages[i - 1].src) { for (let j = i + 1; j < usedImages.length; j++) { if (usedImages[j].src !== usedImages[i].src) { const tmp = usedImages[i]; usedImages[i] = usedImages[j]; usedImages[j] = tmp; break } } } }
-  return coords.map((c, i) => ({ ...c, src: usedImages[i].src, alt: usedImages[i].alt, desc: usedImages[i].desc, date: usedImages[i].date }))
+  const allCoords: { x: number; y: number; sizeX: number; sizeY: number; dist: number }[] = []
+
+  for (let c = 0; c < seg; c++) {
+    const x = -37 + c * 2
+    const ys = c % 2 === 0 ? evenYs : oddYs
+    for (const y of ys) {
+      allCoords.push({ x, y, sizeX: 2, sizeY: 2, dist: Math.sqrt(x * x + y * y) })
+    }
+  }
+
+  // Sort by distance from center → spread outward
+  allCoords.sort((a, b) => a.dist - b.dist)
+
+  // Take exactly count slots, nearest to center
+  const slots = allCoords.slice(0, valid.length)
+
+  // Calculate angular extent
+  const maxAbsX = slots.length > 0 ? Math.max(...slots.map(s => Math.abs(s.x))) : 0
+  const maxAbsY = slots.length > 0 ? Math.max(...slots.map(s => Math.abs(s.y))) : 0
+  const unitDeg = 360 / seg / 2
+  const maxAngleX = Math.min(maxAbsY * unitDeg + 3, 30)
+  const maxAngleY = Math.min(maxAbsX * unitDeg + 6, 180)
+
+  const items = slots.map((c, i) => ({
+    x: c.x, y: c.y, sizeX: c.sizeX, sizeY: c.sizeY,
+    src: valid[i].src, alt: valid[i].alt, desc: valid[i].desc, date: valid[i].date, isLive: valid[i].isLive, videoSrc: valid[i].videoSrc,
+  }))
+
+  return { items, maxAngleX, maxAngleY }
 }
 
 function computeItemBaseRotation(offsetX: number, offsetY: number, sizeX: number, sizeY: number, segments: number) {
@@ -26,7 +52,7 @@ function computeItemBaseRotation(offsetX: number, offsetY: number, sizeX: number
 }
 
 interface DomeGalleryProps {
-  images?: (string | { src: string; alt?: string; desc?: string; date?: string })[]
+  images?: (string | { src: string; alt?: string; desc?: string; date?: string; isLive?: boolean; videoSrc?: string })[]
   fit?: number; fitBasis?: 'auto' | 'min' | 'max' | 'width' | 'height'
   minRadius?: number; maxRadius?: number; padFactor?: number
   overlayBlurColor?: string; maxVerticalRotationDeg?: number
@@ -45,6 +71,7 @@ export default function DomeGallery({
   const rootRef = useRef<HTMLDivElement>(null), mainRef = useRef<HTMLDivElement>(null), sphereRef = useRef<HTMLDivElement>(null)
   const frameRef = useRef<HTMLDivElement>(null), viewerRef = useRef<HTMLDivElement>(null), scrimRef = useRef<HTMLDivElement>(null)
   const focusedElRef = useRef<HTMLElement | null>(null), originalTilePositionRef = useRef<any>(null)
+  const angleLimitX = useRef(maxVerticalRotationDeg); const angleLimitY = useRef(180)
   const rotationRef = useRef({ x: 0, y: 0 }), startRotRef = useRef({ x: 0, y: 0 }), startPosRef = useRef<{ x: number; y: number } | null>(null)
   const draggingRef = useRef(false), movedRef = useRef(false), inertiaRAF = useRef<number | null>(null)
   const openingRef = useRef(false), openStartedAtRef = useRef(0), lastDragEndAt = useRef(0)
@@ -53,7 +80,14 @@ export default function DomeGallery({
   const lockScroll = useCallback(() => { if (scrollLockedRef.current) return; scrollLockedRef.current = true; document.body.classList.add('dg-scroll-lock') }, [])
   const unlockScroll = useCallback(() => { if (!scrollLockedRef.current) return; if (rootRef.current?.getAttribute('data-enlarging') === 'true') return; scrollLockedRef.current = false; document.body.classList.remove('dg-scroll-lock') }, [])
 
-  const items = useMemo(() => buildItems(images, segments), [images, segments])
+  const built = useMemo(() => buildItems(images, segments), [images, segments])
+  const items = built.items
+  const maxAngleY = built.maxAngleY
+  const maxAngleX = built.maxAngleX
+
+  // Sync angle limits to refs (used in drag handlers without re-binding)
+  angleLimitX.current = maxAngleX || maxVerticalRotationDeg
+  angleLimitY.current = maxAngleY
 
   const applyTransform = (xDeg: number, yDeg: number) => { const el = sphereRef.current; if (el) el.style.transform = `translateZ(calc(var(--radius) * -1)) rotateX(${xDeg}deg) rotateY(${yDeg}deg)` }
 
@@ -82,11 +116,11 @@ export default function DomeGallery({
     const MAX_V = 1.4; let vX = clamp(vx, -MAX_V, MAX_V) * 80, vY = clamp(vy, -MAX_V, MAX_V) * 80; let frames = 0
     const d = clamp(dragDampening ?? 0.6, 0, 1); const frictionMul = 0.94 + 0.055 * d
     const stopThreshold = 0.015 - 0.01 * d; const maxFrames = Math.round(90 + 270 * d)
-    const step = () => { vX *= frictionMul; vY *= frictionMul; if (Math.abs(vX) < stopThreshold && Math.abs(vY) < stopThreshold) { inertiaRAF.current = null; return }; if (++frames > maxFrames) { inertiaRAF.current = null; return }; const nextX = clamp(rotationRef.current.x - vY / 200, -maxVerticalRotationDeg, maxVerticalRotationDeg); const nextY = wrapAngleSigned(rotationRef.current.y + vX / 200); rotationRef.current = { x: nextX, y: nextY }; applyTransform(nextX, nextY); inertiaRAF.current = requestAnimationFrame(step) }
+    const step = () => { vX *= frictionMul; vY *= frictionMul; if (Math.abs(vX) < stopThreshold && Math.abs(vY) < stopThreshold) { inertiaRAF.current = null; return }; if (++frames > maxFrames) { inertiaRAF.current = null; return }; const nextX = clamp(rotationRef.current.x - vY / 200, -angleLimitX.current, angleLimitX.current); const nextY = clamp(rotationRef.current.y + vX / 200, -angleLimitY.current, angleLimitY.current); rotationRef.current = { x: nextX, y: nextY }; applyTransform(nextX, nextY); inertiaRAF.current = requestAnimationFrame(step) }
     stopInertia(); inertiaRAF.current = requestAnimationFrame(step)
   }, [dragDampening, maxVerticalRotationDeg, stopInertia])
 
-  useGesture({ onDragStart: ({ event }: any) => { if (focusedElRef.current) return; stopInertia(); draggingRef.current = true; movedRef.current = false; startRotRef.current = { ...rotationRef.current }; startPosRef.current = { x: event.clientX, y: event.clientY } }, onDrag: ({ event, last, velocity = [0, 0], direction = [0, 0], movement }: any) => { if (focusedElRef.current || !draggingRef.current || !startPosRef.current) return; const dxTotal = event.clientX - startPosRef.current.x, dyTotal = event.clientY - startPosRef.current.y; if (!movedRef.current) { const dist2 = dxTotal * dxTotal + dyTotal * dyTotal; if (dist2 > 16) movedRef.current = true }; const nextX = clamp(startRotRef.current.x - dyTotal / dragSensitivity, -maxVerticalRotationDeg, maxVerticalRotationDeg); const nextY = wrapAngleSigned(startRotRef.current.y + dxTotal / dragSensitivity); if (rotationRef.current.x !== nextX || rotationRef.current.y !== nextY) { rotationRef.current = { x: nextX, y: nextY }; applyTransform(nextX, nextY) }; if (last) { draggingRef.current = false; let [vMagX, vMagY] = velocity; const [dirX, dirY] = direction; let vx = vMagX * dirX, vy = vMagY * dirY; if (Math.abs(vx) < 0.001 && Math.abs(vy) < 0.001 && Array.isArray(movement)) { const [mx, my] = movement; vx = clamp((mx / dragSensitivity) * 0.02, -1.2, 1.2); vy = clamp((my / dragSensitivity) * 0.02, -1.2, 1.2) }; if (Math.abs(vx) > 0.005 || Math.abs(vy) > 0.005) startInertia(vx, vy); if (movedRef.current) lastDragEndAt.current = performance.now(); movedRef.current = false } } }, { target: mainRef, eventOptions: { passive: true } })
+  useGesture({ onDragStart: ({ event }: any) => { if (focusedElRef.current) return; stopInertia(); draggingRef.current = true; movedRef.current = false; startRotRef.current = { ...rotationRef.current }; startPosRef.current = { x: event.clientX, y: event.clientY } }, onDrag: ({ event, last, velocity = [0, 0], direction = [0, 0], movement }: any) => { if (focusedElRef.current || !draggingRef.current || !startPosRef.current) return; const dxTotal = event.clientX - startPosRef.current.x, dyTotal = event.clientY - startPosRef.current.y; if (!movedRef.current) { const dist2 = dxTotal * dxTotal + dyTotal * dyTotal; if (dist2 > 16) movedRef.current = true }; const nextX = clamp(startRotRef.current.x - dyTotal / dragSensitivity, -angleLimitX.current, angleLimitX.current); const nextY = clamp(startRotRef.current.y + dxTotal / dragSensitivity, -angleLimitY.current, angleLimitY.current); if (rotationRef.current.x !== nextX || rotationRef.current.y !== nextY) { rotationRef.current = { x: nextX, y: nextY }; applyTransform(nextX, nextY) }; if (last) { draggingRef.current = false; let [vMagX, vMagY] = velocity; const [dirX, dirY] = direction; let vx = vMagX * dirX, vy = vMagY * dirY; if (Math.abs(vx) < 0.001 && Math.abs(vy) < 0.001 && Array.isArray(movement)) { const [mx, my] = movement; vx = clamp((mx / dragSensitivity) * 0.02, -1.2, 1.2); vy = clamp((my / dragSensitivity) * 0.02, -1.2, 1.2) }; if (Math.abs(vx) > 0.005 || Math.abs(vy) > 0.005) startInertia(vx, vy); if (movedRef.current) lastDragEndAt.current = performance.now(); movedRef.current = false } } }, { target: mainRef, eventOptions: { passive: true } })
 
   // Close handler
   useEffect(() => {
@@ -110,7 +144,7 @@ export default function DomeGallery({
       const or = { left: currentRect.left - rootRect.left, top: currentRect.top - rootRect.top, width: currentRect.width, height: currentRect.height }
       const anim = document.createElement('div'); anim.className = 'enlarge-closing'
       anim.style.cssText = `position:absolute;left:${or.left}px;top:${or.top}px;width:${or.width}px;height:${or.height}px;z-index:9999;border-radius:var(--enlarge-radius);overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.35);transition:all ${enlargeTransitionMs}ms ease-out;pointer-events:none;`
-      const ogImg = enlargeEl.querySelector('img'); if (ogImg) { const clone = ogImg.cloneNode() as HTMLImageElement; clone.style.cssText = 'width:100%;height:100%;object-fit:cover;'; anim.appendChild(clone) }
+      const media = enlargeEl.querySelector('img, video'); if (media) { const clone = media.cloneNode() as HTMLElement; clone.style.cssText = 'width:100%;height:100%;object-fit:cover;'; anim.appendChild(clone) }
       enlargeEl.remove(); rootRef.current!.appendChild(anim)
       void anim.getBoundingClientRect()
       requestAnimationFrame(() => { anim.style.left = og.left + 'px'; anim.style.top = og.top + 'px'; anim.style.width = og.width + 'px'; anim.style.height = og.height + 'px'; anim.style.opacity = '0' })
@@ -152,6 +186,8 @@ export default function DomeGallery({
     const desc = (parent as any).dataset.desc || ''
     const date = (parent as any).dataset.date || ''
     const alt = (parent as any).dataset.alt || ''
+    const isLive = (parent as any).dataset.isLive === 'true'
+    const videoSrc = (parent as any).dataset.videoSrc || ''
 
     const overlay = document.createElement('div'); overlay.className = 'enlarge'
     overlay.style.cssText = `position:absolute;display:flex;align-items:stretch;gap:24px;background:#fff;border-radius:var(--enlarge-radius);overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,0.25);opacity:0;z-index:30;padding:0;`
@@ -162,9 +198,31 @@ export default function DomeGallery({
     // Image container — respects aspect ratio
     const imgWrap = document.createElement('div')
     imgWrap.style.cssText = 'flex:1;display:flex;align-items:center;justify-content:center;background:#f5f0e8;min-width:0;'
-    const img = document.createElement('img'); img.src = rawSrc
-    img.style.cssText = 'max-width:100%;max-height:100%;object-fit:contain;'
-    imgWrap.appendChild(img)
+    if (videoSrc) {
+      const video = document.createElement('video')
+      video.src = videoSrc; video.autoplay = true; video.loop = true; video.muted = true; video.playsInline = true; video.controls = true
+      video.style.cssText = 'max-width:100%;max-height:100%;object-fit:contain;'
+      video.addEventListener('error', () => {
+        const message = document.createElement('p')
+        message.textContent = '该动态视频的编码不受当前浏览器支持，请使用 Edge/Safari，或将视频转为 H.264。'
+        message.style.cssText = 'position:absolute;left:16px;right:16px;bottom:16px;margin:0;padding:8px 10px;border-radius:8px;background:rgba(0,0,0,.62);color:#fff;font-size:12px;line-height:1.5;text-align:center;'
+        imgWrap.appendChild(message)
+      }, { once: true })
+      imgWrap.appendChild(video)
+    } else {
+      const img = document.createElement('img'); img.src = rawSrc
+      img.style.cssText = 'max-width:100%;max-height:100%;object-fit:contain;'
+      imgWrap.appendChild(img)
+    }
+
+    // Live Photo badge
+    if (isLive) {
+      const badge = document.createElement('div')
+      badge.textContent = 'Live'
+      badge.style.cssText = 'position:absolute;top:12px;left:12px;background:rgba(0,0,0,0.55);backdrop-filter:blur(4px);color:#fff;font-size:11px;padding:4px 10px;border-radius:999px;font-family:\"Noto Sans SC\",\"PingFang SC\",\"Microsoft YaHei\",sans-serif;font-weight:500;'
+      imgWrap.style.position = 'relative'
+      imgWrap.appendChild(badge)
+    }
 
     // Description panel
     const descPanel = document.createElement('div')
@@ -213,7 +271,7 @@ export default function DomeGallery({
       <main ref={mainRef} className="sphere-main">
         <div className="stage"><div ref={sphereRef} className="sphere">
           {items.map((it: any, i: number) => (
-            <div key={`${it.x},${it.y},${i}`} className="item" data-src={it.src} data-alt={it.alt} data-desc={it.desc} data-date={it.date} data-offset-x={it.x} data-offset-y={it.y} data-size-x={it.sizeX} data-size-y={it.sizeY} style={{ ['--offset-x']: it.x, ['--offset-y']: it.y, ['--item-size-x']: it.sizeX, ['--item-size-y']: it.sizeY } as any}>
+            <div key={`${it.x},${it.y},${i}`} className="item" data-src={it.src} data-alt={it.alt} data-desc={it.desc} data-date={it.date} data-is-live={it.isLive ? 'true' : 'false'} data-video-src={it.videoSrc} data-offset-x={it.x} data-offset-y={it.y} data-size-x={it.sizeX} data-size-y={it.sizeY} style={{ ['--offset-x']: it.x, ['--offset-y']: it.y, ['--item-size-x']: it.sizeX, ['--item-size-y']: it.sizeY } as any}>
               <div className="item__image" role="button" tabIndex={0} aria-label={it.alt || 'Open image'} onClick={onTileClick} onPointerUp={onTilePointerUp}>
                 <img src={it.src} draggable={false} alt={it.alt} />
               </div>

@@ -12,6 +12,8 @@
   "dependencies": {
     "@use-gesture/react": "^10.3.1",
     "framer-motion": "^13.0.0",
+    "heic-to": "^1.5.2",
+    "jszip": "^3.10.1",
     "lucide-react": "^1.30.0",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
