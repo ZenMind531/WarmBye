@@ -1,12 +1,14 @@
 import { createContext, useContext, useState, useEffect, type ReactNode } from 'react'
+import { clearToken, request, setToken } from '../api'
 
+interface ApiUser { id: number; nickname: string; phone: string; avatarUrl?: string }
 interface User { id: string; name: string; phone: string; avatar?: string }
 interface AuthCtx { user: User | null; login: (phone: string, password: string) => Promise<void>; register: (name: string, phone: string, password: string) => Promise<void>; logout: () => void; isAuth: boolean; loading: boolean }
 
 const AuthContext = createContext<AuthCtx>({ user: null, login: async () => {}, register: async () => {}, logout: () => {}, isAuth: false, loading: true })
 
-function getUsers(): Record<string, { id: string; name: string; phone: string; password: string }> {
-  try { return JSON.parse(localStorage.getItem('wf_users') || '{}') } catch { return {} }
+function toUser(user: ApiUser): User {
+  return { id: String(user.id), name: user.nickname, phone: user.phone, avatar: user.avatarUrl }
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -14,37 +16,43 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    const users = getUsers()
-    if (users['13800000000']) {
-      delete users['13800000000']
-      localStorage.setItem('wf_users', JSON.stringify(users))
+    const restore = async () => {
+      try {
+        const savedUser = await request<ApiUser>('/auth/me')
+        setUser(toUser(savedUser))
+      } catch {
+        clearToken()
+        localStorage.removeItem('wf_session')
+      } finally {
+        setLoading(false)
+      }
     }
-    const saved = localStorage.getItem('wf_session')
-    if (saved) { try { setUser(JSON.parse(saved)) } catch {} }
-    setLoading(false)
+    void restore()
+    const handleUnauthorized = () => { clearToken(); setUser(null) }
+    window.addEventListener('warmbye:unauthorized', handleUnauthorized)
+    return () => window.removeEventListener('warmbye:unauthorized', handleUnauthorized)
   }, [])
 
   const login = async (phone: string, password: string) => {
-    await new Promise(r => setTimeout(r, 600))
-    const users = getUsers()
-    if (!users[phone]) throw new Error('账号不存在，请先注册')
-    if (users[phone].password !== password) throw new Error('密码错误')
-    const u = { id: users[phone].id, name: users[phone].name, phone: users[phone].phone }
-    setUser(u); localStorage.setItem('wf_session', JSON.stringify(u))
+    const result = await request<{ token: string; user: ApiUser }>('/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ phone, password }),
+    })
+    const nextUser = toUser(result.user)
+    setToken(result.token)
+    setUser(nextUser)
   }
 
   const register = async (name: string, phone: string, password: string) => {
-    await new Promise(r => setTimeout(r, 600))
-    const users = getUsers()
-    if (users[phone]) throw new Error('该手机号已注册')
-    const id = Date.now().toString(36)
-    users[phone] = { id, name, phone, password }
-    localStorage.setItem('wf_users', JSON.stringify(users))
-    const u = { id, name, phone }
-    setUser(u); localStorage.setItem('wf_session', JSON.stringify(u))
+    const result = await request<{ token: string; user: ApiUser }>('/auth/register', {
+      method: 'POST',
+      body: JSON.stringify({ nickname: name, phone, password }),
+    })
+    setToken(result.token)
+    setUser(toUser(result.user))
   }
 
-  const logout = () => { setUser(null); localStorage.removeItem('wf_session') }
+  const logout = () => { clearToken(); setUser(null); localStorage.removeItem('wf_session') }
 
   return <AuthContext.Provider value={{ user, login, register, logout, isAuth: !!user, loading }}>{children}</AuthContext.Provider>
 }

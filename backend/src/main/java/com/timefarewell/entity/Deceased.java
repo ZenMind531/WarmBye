@@ -39,6 +39,9 @@ public class Deceased {
     /** 纪念空间封面图 */
     private String coverUrl;
 
+    /** 邀请码 */
+    private String inviteCode;
+
     @TableField(fill = FieldFill.INSERT)
     private LocalDateTime createdAt;
 

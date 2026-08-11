@@ -1,3 +1,5 @@
+import { request } from '../api'
+
 export interface SharedSpace {
   id: string
   name: string
@@ -12,23 +14,89 @@ export interface SharedNote {
   id: string
   spaceId: string
   author: string
+  authorId: string
   content: string
   createdAt: string
 }
 
-const SPACES_KEY = 'wf_shared_spaces'
-const NOTES_KEY = 'wf_shared_notes'
-
-function read<T>(key: string): T[] {
-  try { const value = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(value) ? value : [] } catch { return [] }
+interface ApiSpace {
+  id: number
+  name: string
+  relationTag?: string
+  birthDate?: string
+  deathDate?: string
+  biography?: string
+  inviteCode?: string
+  createdAt?: string
 }
 
-function write<T>(key: string, items: T[]) { localStorage.setItem(key, JSON.stringify(items)) }
+interface ApiComment {
+  id: number
+  targetId: number
+  userId: number
+  content: string
+  createdAt?: string
+}
 
-export const getSharedSpaces = () => read<SharedSpace>(SPACES_KEY).sort((first, second) => second.createdAt.localeCompare(first.createdAt))
-export const getSharedSpace = (id: string) => getSharedSpaces().find(space => space.id === id)
-export const getSharedNotes = (spaceId: string) => read<SharedNote>(NOTES_KEY).filter(note => note.spaceId === spaceId).sort((first, second) => first.createdAt.localeCompare(second.createdAt))
-export const saveSharedSpace = (space: SharedSpace) => write(SPACES_KEY, [space, ...getSharedSpaces().filter(item => item.id !== space.id)])
-export const saveSharedNote = (note: SharedNote) => write(NOTES_KEY, [...read<SharedNote>(NOTES_KEY), note])
-export const deleteSharedSpace = (id: string) => { write(SPACES_KEY, getSharedSpaces().filter(space => space.id !== id)); write(NOTES_KEY, read<SharedNote>(NOTES_KEY).filter(note => note.spaceId !== id)) }
-export const deleteSharedNote = (id: string) => write(NOTES_KEY, read<SharedNote>(NOTES_KEY).filter(note => note.id !== id))
+const MEMORY_SPACE_NAME = '我的记忆墙'
+
+function mapSpace(item: ApiSpace): SharedSpace {
+  let introduction = item.biography || ''
+  let dates = [item.birthDate, item.deathDate].filter(Boolean).join(' — ')
+  try {
+    const metadata = JSON.parse(item.biography || '') as { introduction?: string; dates?: string }
+    introduction = metadata.introduction || ''
+    dates = metadata.dates || dates
+  } catch {}
+  return {
+    id: String(item.id), name: item.name, relation: item.relationTag || '',
+    dates, introduction, inviteCode: item.inviteCode || '',
+    createdAt: item.createdAt || '',
+  }
+}
+
+export async function getSharedSpaces(): Promise<SharedSpace[]> {
+  const spaces = await request<ApiSpace[]>('/deceased')
+  return spaces.filter(space => space.name !== MEMORY_SPACE_NAME).map(mapSpace)
+}
+
+export async function getSharedSpace(id: string): Promise<SharedSpace | undefined> {
+  return mapSpace(await request<ApiSpace>(`/deceased/${id}`))
+}
+
+export async function getSharedNotes(spaceId: string, currentUser?: { id: string; name: string } | null): Promise<SharedNote[]> {
+  const notes = await request<ApiComment[]>(`/comments?targetType=deceased&targetId=${spaceId}`)
+  return notes.map(note => ({
+    id: String(note.id), spaceId, authorId: String(note.userId),
+    author: String(note.userId) === currentUser?.id ? currentUser.name : '一位家人',
+    content: note.content, createdAt: note.createdAt || '',
+  }))
+}
+
+export async function saveSharedSpace(space: Omit<SharedSpace, 'id' | 'inviteCode' | 'createdAt'>): Promise<SharedSpace> {
+  const saved = await request<ApiSpace>('/deceased', {
+    method: 'POST',
+    body: JSON.stringify({ name: space.name, relationTag: space.relation, biography: JSON.stringify({ introduction: space.introduction, dates: space.dates }), visibility: 'family' }),
+  })
+  return mapSpace(saved)
+}
+
+export async function joinSharedSpace(inviteCode: string): Promise<SharedSpace> {
+  return mapSpace(await request<ApiSpace>(`/deceased/join?inviteCode=${encodeURIComponent(inviteCode)}`, { method: 'POST' }))
+}
+
+export async function saveSharedNote(spaceId: string, content: string, author: string): Promise<SharedNote> {
+  const item = await request<ApiComment>('/comments', {
+    method: 'POST',
+    body: JSON.stringify({ targetType: 'deceased', targetId: Number(spaceId), content }),
+  })
+  return { id: String(item.id), spaceId, authorId: String(item.userId), author, content: item.content, createdAt: item.createdAt || '' }
+}
+
+export async function deleteSharedSpace(id: string): Promise<void> {
+  await request<void>(`/deceased/${id}`, { method: 'DELETE' })
+}
+
+export async function deleteSharedNote(id: string): Promise<void> {
+  await request<void>(`/comments/${id}`, { method: 'DELETE' })
+}

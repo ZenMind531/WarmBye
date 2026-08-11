@@ -42,6 +42,12 @@ public class CommentController {
             if (!userId.equals(capsule.getCreatorId())) throw new BizException("无权访问该胶囊");
             return;
         }
+        if ("deceased".equals(targetType)) {
+            if (!deceasedMapper.findAccessibleIds(userId).contains(targetId)) {
+                throw new BizException("无权访问该共忆空间");
+            }
+            return;
+        }
         throw new BizException("不支持的评论类型");
     }
 }

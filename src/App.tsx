@@ -1,26 +1,31 @@
+import { lazy, Suspense, type ReactNode } from 'react'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { AuthProvider, useAuth } from './store/auth'
 import Navbar from './components/Navbar'
-import Home from './pages/Home'
-import MemoryWall from './pages/MemoryWall'
-import MemoryCreate from './pages/MemoryCreate'
-import Capsule from './pages/Capsule'
-import CapsuleCreate from './pages/CapsuleCreate'
-import CapsuleDetail from './pages/CapsuleDetail'
-import Share from './pages/Share'
-import ShareCreate from './pages/ShareCreate'
-import ShareDetail from './pages/ShareDetail'
-import Login from './pages/Login'
-import Register from './pages/Register'
+const Home = lazy(() => import('./pages/Home'))
+const MemoryWall = lazy(() => import('./pages/MemoryWall'))
+const MemoryCreate = lazy(() => import('./pages/MemoryCreate'))
+const Capsule = lazy(() => import('./pages/Capsule'))
+const CapsuleCreate = lazy(() => import('./pages/CapsuleCreate'))
+const CapsuleDetail = lazy(() => import('./pages/CapsuleDetail'))
+const Share = lazy(() => import('./pages/Share'))
+const ShareCreate = lazy(() => import('./pages/ShareCreate'))
+const ShareDetail = lazy(() => import('./pages/ShareDetail'))
+const Login = lazy(() => import('./pages/Login'))
+const Register = lazy(() => import('./pages/Register'))
 
-function ProtectedRoute({ children }: { children: React.ReactNode }) {
+function PageFallback() {
+  return <main className="min-h-screen bg-[#f1f1ea] px-5 pt-28 text-[#65746a]"><div className="mx-auto max-w-5xl animate-pulse"><div className="h-4 w-28 bg-[#d9ddd2]" /><div className="mt-10 h-12 max-w-md bg-[#d9ddd2]" /><div className="mt-5 h-4 max-w-lg bg-[#e2e5dd]" /></div></main>
+}
+
+function ProtectedRoute({ children }: { children: ReactNode }) {
   const { isAuth, loading } = useAuth()
   if (loading) return null
   if (!isAuth) return <Navigate to="/login" replace />
   return <>{children}</>
 }
 
-function GuestRoute({ children }: { children: React.ReactNode }) {
+function GuestRoute({ children }: { children: ReactNode }) {
   const { isAuth, loading } = useAuth()
   if (loading) return null
   if (isAuth) return <Navigate to="/" replace />
@@ -31,6 +36,7 @@ function AuthenticatedApp() {
   return (
     <div className="app-shell">
       <Navbar />
+      <Suspense fallback={<PageFallback />}>
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/login" element={<GuestRoute><Login /></GuestRoute>} />
@@ -44,6 +50,7 @@ function AuthenticatedApp() {
         <Route path="/share/create" element={<ProtectedRoute><ShareCreate /></ProtectedRoute>} />
         <Route path="/share/:id" element={<ProtectedRoute><ShareDetail /></ProtectedRoute>} />
       </Routes>
+      </Suspense>
     </div>
   )
 }

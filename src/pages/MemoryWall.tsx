@@ -24,16 +24,8 @@ export default function MemoryWall() {
   }, [])
 
   useEffect(() => {
-    const videoUrls: string[] = []
-    const next = memories.map(memory => {
-      if (!memory.video) return memory
-      const videoSrc = URL.createObjectURL(memory.video)
-      videoUrls.push(videoSrc)
-      return { ...memory, videoSrc }
-    })
-    setPlayableMemories(next)
-    setSelected(current => current ? next.find(memory => memory.id === current.id) ?? null : null)
-    return () => videoUrls.forEach(url => URL.revokeObjectURL(url))
+    setPlayableMemories(memories)
+    setSelected(current => current ? memories.find(memory => memory.id === current.id) ?? null : null)
   }, [memories])
 
   const memoriesByYear = useMemo(() => playableMemories.reduce<Record<string, MemoryItem[]>>((groups, memory) => {

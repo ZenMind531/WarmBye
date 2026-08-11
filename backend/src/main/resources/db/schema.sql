@@ -31,10 +31,11 @@ CREATE TABLE IF NOT EXISTS deceased (
   relation_tag VARCHAR(32) DEFAULT NULL,
   visibility VARCHAR(16) NOT NULL DEFAULT 'family',
   cover_url VARCHAR(512) DEFAULT NULL,
+  invite_code VARCHAR(16) DEFAULT NULL,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   deleted TINYINT NOT NULL DEFAULT 0,
-  PRIMARY KEY (id), KEY idx_deceased_creator (creator_id)
+  PRIMARY KEY (id), UNIQUE KEY uk_deceased_invite_code (invite_code), KEY idx_deceased_creator (creator_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='纪念空间';
 
 CREATE TABLE IF NOT EXISTS family_member (

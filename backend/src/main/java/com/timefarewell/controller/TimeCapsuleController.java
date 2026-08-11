@@ -40,7 +40,7 @@ public class TimeCapsuleController {
     public ApiResponse<TimeCapsule> open(@RequestAttribute Long userId, @PathVariable Long id) {
         TimeCapsule capsule = requireOwner(userId, id);
         if (capsule.getNextTriggerDate().isAfter(LocalDate.now())) throw new BizException("尚未到开启日期");
-        if (!"delivered".equals(capsule.getStatus())) { capsule.setStatus("delivered"); capsule.setDeliveryCount(capsule.getDeliveryCount() + 1); capsuleMapper.updateById(capsule); }
+        if (!"opened".equals(capsule.getStatus())) { capsule.setStatus("opened"); capsule.setDeliveryCount(capsule.getDeliveryCount() + 1); capsuleMapper.updateById(capsule); }
         return ApiResponse.success(capsule);
     }
 
@@ -49,6 +49,6 @@ public class TimeCapsuleController {
     @DeleteMapping("/{id}")
     public ApiResponse<Void> delete(@RequestAttribute Long userId, @PathVariable Long id) { capsuleMapper.deleteById(requireOwner(userId, id).getId()); return ApiResponse.success(); }
 
-    private void refreshDue(Long userId) { List<TimeCapsule> pending = capsuleMapper.selectList(new LambdaQueryWrapper<TimeCapsule>().eq(TimeCapsule::getCreatorId, userId).eq(TimeCapsule::getStatus, "pending").le(TimeCapsule::getNextTriggerDate, LocalDate.now())); pending.forEach(capsule -> { capsule.setStatus("delivered"); capsuleMapper.updateById(capsule); }); }
+    private void refreshDue(Long userId) { List<TimeCapsule> pending = capsuleMapper.selectList(new LambdaQueryWrapper<TimeCapsule>().eq(TimeCapsule::getCreatorId, userId).eq(TimeCapsule::getStatus, "pending").le(TimeCapsule::getNextTriggerDate, LocalDate.now())); pending.forEach(capsule -> { capsule.setStatus("ready"); capsuleMapper.updateById(capsule); }); }
     private TimeCapsule requireOwner(Long userId, Long id) { TimeCapsule capsule = capsuleMapper.selectById(id); if (capsule == null) throw new BizException("胶囊不存在"); if (!userId.equals(capsule.getCreatorId())) throw new BizException("无权访问该胶囊"); return capsule; }
 }

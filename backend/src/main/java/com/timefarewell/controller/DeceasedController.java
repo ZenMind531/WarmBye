@@ -13,6 +13,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/deceased")
@@ -35,6 +36,9 @@ public class DeceasedController {
         if (deceased.getName() == null || deceased.getName().isBlank()) throw new BizException("姓名不能为空");
         deceased.setId(null); deceased.setCreatorId(userId);
         if (deceased.getVisibility() == null) deceased.setVisibility("family");
+        if (deceased.getInviteCode() == null || deceased.getInviteCode().isBlank()) {
+            deceased.setInviteCode(createInviteCode());
+        }
         deceasedMapper.insert(deceased);
         FamilyMember member = new FamilyMember(); member.setDeceasedId(deceased.getId()); member.setUserId(userId); member.setRole("creator");
         familyMemberMapper.insert(member);
@@ -65,6 +69,23 @@ public class DeceasedController {
         return ApiResponse.success();
     }
 
+    @PostMapping("/join")
+    public ApiResponse<Deceased> join(@RequestAttribute Long userId, @RequestParam String inviteCode) {
+        Deceased deceased = deceasedMapper.selectOne(new LambdaQueryWrapper<Deceased>()
+                .eq(Deceased::getInviteCode, inviteCode.trim().toUpperCase()));
+        if (deceased == null) throw new BizException("邀请码无效");
+        if (familyMemberMapper.selectCount(new LambdaQueryWrapper<FamilyMember>()
+                .eq(FamilyMember::getDeceasedId, deceased.getId())
+                .eq(FamilyMember::getUserId, userId)) == 0) {
+            FamilyMember member = new FamilyMember();
+            member.setDeceasedId(deceased.getId());
+            member.setUserId(userId);
+            member.setRole("member");
+            familyMemberMapper.insert(member);
+        }
+        return ApiResponse.success(deceased);
+    }
+
     @GetMapping("/{id}/members")
     public ApiResponse<List<FamilyMember>> members(@RequestAttribute Long userId, @PathVariable Long id) {
         requireAccess(userId, id);
@@ -91,4 +112,11 @@ public class DeceasedController {
 
     private Deceased requireAccess(Long userId, Long id) { if (!deceasedMapper.findAccessibleIds(userId).contains(id)) throw new BizException("无权访问该纪念空间"); Deceased item = deceasedMapper.selectById(id); if (item == null) throw new BizException("纪念空间不存在"); return item; }
     private Deceased requireOwner(Long userId, Long id) { Deceased item = requireAccess(userId, id); if (!userId.equals(item.getCreatorId())) throw new BizException("仅创建者可以执行此操作"); return item; }
+    private String createInviteCode() {
+        String code;
+        do {
+            code = UUID.randomUUID().toString().replace("-", "").substring(0, 8).toUpperCase();
+        } while (deceasedMapper.selectCount(new LambdaQueryWrapper<Deceased>().eq(Deceased::getInviteCode, code)) > 0);
+        return code;
+    }
 }

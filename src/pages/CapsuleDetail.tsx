@@ -13,7 +13,7 @@ export default function CapsuleDetail() {
   const [error, setError] = useState('')
 
   useEffect(() => { if (id) getCapsuleById(id).then(setCapsule).catch(() => { setError('胶囊读取失败'); setCapsule(null) }) }, [id])
-  useEffect(() => { if (!capsule?.media) { setMediaUrl(''); return }; const url = URL.createObjectURL(capsule.media); setMediaUrl(url); return () => URL.revokeObjectURL(url) }, [capsule?.media])
+  useEffect(() => { setMediaUrl(capsule?.mediaUrl || '') }, [capsule?.mediaUrl])
 
   if (capsule === undefined) return <main className="min-h-screen bg-[#f1f1ea]" />
   if (!capsule) return <main className="min-h-screen bg-[#f1f1ea] px-5 pt-32 text-center text-[#26372e]"><p>这颗胶囊已经不在这里了。</p><Link to="/capsule" className="mt-5 inline-block border-b border-[#26372e] pb-1 text-sm">回到胶囊</Link></main>

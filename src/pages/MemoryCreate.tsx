@@ -2,6 +2,7 @@ import { useState, useRef } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ArrowLeft, Upload, X, Film, Plus } from 'lucide-react'
 import { saveMemory } from '../store/memoryStore'
+import { uploadFile } from '../api'
 import JSZip from 'jszip'
 import { heicTo } from 'heic-to'
 
@@ -137,21 +138,22 @@ export default function MemoryCreate() {
     setLoading(true)
     try {
       for (const preview of previews) {
+        const image = await fetch(preview.src).then(response => response.blob())
+        const imageUrl = await uploadFile(image, 'memory', `${preview.file.name.replace(/\.[^.]+$/, '')}.jpg`)
+        const videoUrl = preview.video ? await uploadFile(preview.video, 'memory', 'live-motion.mp4') : undefined
         await saveMemory({
-          id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
           title: title.trim(),
           date: date || new Date().toISOString().split('T')[0],
           desc: desc.trim(),
-          src: preview.src,
+          src: imageUrl,
           isLive: preview.isLive,
-          video: preview.video,
-          createdAt: new Date().toISOString().split('T')[0],
+          videoSrc: videoUrl,
         })
       }
       nav('/memory')
     } catch (error: unknown) {
       console.error('[Memory] save failed:', error)
-      setError(error instanceof Error ? error.message : '保存失败，请检查浏览器是否允许使用本地存储')
+      setError(error instanceof Error ? error.message : '保存失败，请稍后重试')
     } finally {
       setLoading(false)
     }

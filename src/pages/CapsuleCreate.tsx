@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { ArrowLeft, FileAudio, Film, Mic, Upload, Video } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import { saveCapsule, type CapsuleItem } from '../store/capsuleStore'
+import { uploadFile } from '../api'
 
 export default function CapsuleCreate() {
   const nav = useNavigate()
@@ -35,17 +36,16 @@ export default function CapsuleCreate() {
     if (new Date(unlockAt).getTime() <= Date.now()) return setError('开启时间需要晚于现在')
     setLoading(true)
     try {
-      const capsule: CapsuleItem = {
-        id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
+      const mediaUrl = media ? await uploadFile(media, 'capsule') : undefined
+      const capsule: Omit<CapsuleItem, 'id' | 'createdAt' | 'status'> = {
         title: title.trim(), type, message: message.trim(), unlockAt,
-        status: 'sealed', createdAt: new Date().toISOString(),
-        media: media ?? undefined, mediaName: media?.name,
+        mediaUrl,
       }
       await saveCapsule(capsule)
       nav('/capsule')
     } catch (createError) {
       console.error('[Capsule] save failed:', createError)
-      setError('封存失败，请检查浏览器的本地存储权限')
+      setError(createError instanceof Error ? createError.message : '封存失败，请稍后重试')
     } finally { setLoading(false) }
   }
 

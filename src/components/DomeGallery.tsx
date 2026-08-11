@@ -219,7 +219,7 @@ export default function DomeGallery({
     if (isLive) {
       const badge = document.createElement('div')
       badge.textContent = 'Live'
-      badge.style.cssText = 'position:absolute;top:12px;left:12px;background:rgba(0,0,0,0.55);backdrop-filter:blur(4px);color:#fff;font-size:11px;padding:4px 10px;border-radius:999px;font-family:\"Noto Sans SC\",\"PingFang SC\",\"Microsoft YaHei\",sans-serif;font-weight:500;'
+      badge.style.cssText = 'position:absolute;top:12px;left:12px;background:rgba(0,0,0,0.55);backdrop-filter:blur(4px);color:#fff;font-size:11px;padding:4px 10px;border-radius:999px;font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;font-weight:500;'
       imgWrap.style.position = 'relative'
       imgWrap.appendChild(badge)
     }
