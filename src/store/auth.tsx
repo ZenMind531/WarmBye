@@ -5,9 +5,6 @@ interface AuthCtx { user: User | null; login: (phone: string, password: string) 
 
 const AuthContext = createContext<AuthCtx>({ user: null, login: async () => {}, register: async () => {}, logout: () => {}, isAuth: false, loading: true })
 
-// Demo account — always available
-const DEMO = { id: 'demo001', name: '时光旅人', phone: '13800000000', password: '123456' }
-
 function getUsers(): Record<string, { id: string; name: string; phone: string; password: string }> {
   try { return JSON.parse(localStorage.getItem('wf_users') || '{}') } catch { return {} }
 }
@@ -17,10 +14,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    // Seed demo account
     const users = getUsers()
-    if (!users[DEMO.phone]) {
-      users[DEMO.phone] = { id: DEMO.id, name: DEMO.name, phone: DEMO.phone, password: DEMO.password }
+    if (users['13800000000']) {
+      delete users['13800000000']
       localStorage.setItem('wf_users', JSON.stringify(users))
     }
     const saved = localStorage.getItem('wf_session')

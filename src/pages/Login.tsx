@@ -23,13 +23,6 @@ export default function Login() {
         <Link to="/" className="inline-flex items-center gap-2 text-muted hover:text-ink transition-colors mb-6"><ArrowLeft className="w-4 h-4" /><span className="text-sm">返回首页</span></Link>
         <h2 className="font-display text-2xl text-ink font-semibold mb-1">欢迎回来</h2>
         <p className="text-sm text-muted-soft mb-4">登录你的时光告别账号</p>
-        <div className="text-[11px] text-muted-soft mb-3 bg-[#f5f0e8] px-3 py-2 rounded-lg">
-          体验账号：<span className="text-ink font-medium">13800000000</span>　密码：<span className="text-ink font-medium">123456</span>
-        </div>
-        <button onClick={async () => { try { await login('13800000000', '123456'); nav('/') } catch(e: any) { setError(e.message) } }}
-          className="w-full h-10 text-primary text-sm font-medium rounded-lg border border-primary/30 hover:bg-primary/5 transition-colors mb-3">
-          一键体验
-        </button>
         {error && <div className="text-xs text-red-500 mb-4 bg-red-50 px-3 py-2 rounded-lg">{error}</div>}
         <div className="space-y-3">
           <input type="tel" value={phone} onChange={e => setPhone(e.target.value)} onKeyDown={e => e.key === 'Enter' && handle()} placeholder="手机号" className="w-full h-11 px-4 rounded-xl text-sm bg-[#f8f7f4] border border-hairline focus:border-primary focus:outline-none" />

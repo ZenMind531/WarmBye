@@ -136,16 +136,6 @@ export default function Navbar() {
               {showAuth === 'login' ? '登录你的时光告别账号' : '加入时光告别，让爱永不消逝'}
             </p>
 
-            {showAuth === 'login' && (<>
-              <div className="text-[11px] text-muted-soft mb-3 bg-[#f5f0e8] px-3 py-2 rounded-lg">
-                体验账号：<span className="text-ink font-medium">13800000000</span>　密码：<span className="text-ink font-medium">123456</span>
-              </div>
-              <button onClick={async () => { try { await login('13800000000', '123456'); setShowAuth(null); reset() } catch(e: any) { setError(e.message) } }}
-                className="w-full h-10 text-primary text-sm font-medium rounded-lg border border-primary/30 hover:bg-primary/5 transition-colors mb-3">
-                一键体验
-              </button>
-            </>)}
-
             {error && <div className="text-xs text-red-500 mb-4 bg-red-50 px-3 py-2 rounded-lg">{error}</div>}
 
             <div className="space-y-3">
