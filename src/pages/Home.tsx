@@ -1,7 +1,8 @@
 import { ArrowRight, CalendarHeart, ImagePlus, MessageCircleMore } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import heroPoster from '../assets/hero.png'
 
-const heroVideo = 'https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260405_170732_8a9ccda6-5cff-4628-b164-059c500a2b41.mp4'
+const heroVideo = '/uploads/system/home-hero.mp4'
 
 const steps = [
   { number: '01', title: '放入片段', text: '照片、动态影像，或一句当时没有说完的话。', icon: ImagePlus },
@@ -21,7 +22,12 @@ export default function Home() {
           </div>
           <div className="mt-12 flex flex-col items-start gap-5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-7 sm:gap-y-4"><Link to="/memory" className="inline-flex min-h-11 items-center gap-3 bg-[#2f5a4b] px-5 py-3.5 text-sm text-[#f7f7f1] transition-colors hover:bg-[#263f35]">打开记忆档案 <ArrowRight className="h-4 w-4" /></Link><Link to="/capsule" className="min-h-11 border-b border-[#26372e]/45 pb-1 text-sm leading-10 text-[#415248] hover:border-[#26372e]">写一封给未来的信</Link></div>
         </div>
-        <div className="relative min-h-[440px] overflow-hidden bg-[#d7ddd3] lg:min-h-0"><video autoPlay loop muted playsInline className="absolute inset-0 h-full w-full object-cover saturate-[0.72]" src={heroVideo} /><div className="absolute inset-0 bg-[#26372e]/20" /><p className="absolute bottom-7 left-7 max-w-[180px] text-xs leading-5 text-[#f7f7f1]/85 sm:bottom-10 sm:left-10">一座可以反复回来看的小小档案馆。</p></div>
+        <div className="relative min-h-[440px] overflow-hidden bg-[#d7ddd3] lg:min-h-0">
+          <img src={heroPoster} alt="一座可以反复回来看的小小档案馆" fetchPriority="high" decoding="async" className="absolute inset-0 h-full w-full object-cover saturate-[0.72]" />
+          <video autoPlay loop muted playsInline preload="metadata" poster={heroPoster} className="absolute inset-0 h-full w-full object-cover saturate-[0.72]" src={heroVideo} />
+          <div className="absolute inset-0 bg-[#26372e]/20" />
+          <p className="absolute bottom-7 left-7 max-w-[180px] text-xs leading-5 text-[#f7f7f1]/85 sm:bottom-10 sm:left-10">一座可以反复回来看的小小档案馆。</p>
+        </div>
       </section>
 
       <section className="mx-auto max-w-6xl px-6 py-24 sm:px-10 lg:px-8 lg:py-32">

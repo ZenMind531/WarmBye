@@ -26,7 +26,17 @@ export async function request<T>(path: string, init: RequestInit = {}): Promise<
     headers.set('Content-Type', 'application/json')
   }
 
-  const response = await fetch(`/api${path}`, { ...init, headers })
+  const controller = new AbortController()
+  const timeoutId = window.setTimeout(() => controller.abort(), 15000)
+  let response: Response
+  try {
+    response = await fetch(`/api${path}`, { ...init, headers, signal: init.signal || controller.signal })
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'AbortError') throw new Error('网络响应较慢，请检查网络后重试')
+    throw new Error('网络连接失败，请稍后重试')
+  } finally {
+    window.clearTimeout(timeoutId)
+  }
   const payload = await response.json().catch(() => null) as ApiEnvelope<T> | null
   if (!response.ok || !payload || payload.code !== 200) {
     if (response.status === 401) window.dispatchEvent(new Event('warmbye:unauthorized'))
