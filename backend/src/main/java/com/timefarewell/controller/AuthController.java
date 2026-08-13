@@ -6,6 +6,7 @@ import com.timefarewell.common.BizException;
 import com.timefarewell.config.SecurityConfig;
 import com.timefarewell.dto.PasswordLoginRequest;
 import com.timefarewell.dto.RegisterRequest;
+import com.timefarewell.dto.UserProfileResponse;
 import com.timefarewell.entity.User;
 import com.timefarewell.mapper.UserMapper;
 import jakarta.validation.Valid;
@@ -42,15 +43,13 @@ public class AuthController {
     }
 
     @GetMapping("/me")
-    public ApiResponse<User> me(@RequestAttribute Long userId) {
+    public ApiResponse<UserProfileResponse> me(@RequestAttribute Long userId) {
         User user = userMapper.selectById(userId);
         if (user == null) throw new BizException("用户不存在");
-        user.setPasswordHash(null);
-        return ApiResponse.success(user);
+        return ApiResponse.success(UserProfileResponse.from(user));
     }
 
     private Map<String, Object> authResult(User user) {
-        user.setPasswordHash(null);
-        return Map.of("token", securityConfig.generateToken(user.getId()), "user", user);
+        return Map.of("token", securityConfig.generateToken(user.getId()), "user", UserProfileResponse.from(user));
     }
 }

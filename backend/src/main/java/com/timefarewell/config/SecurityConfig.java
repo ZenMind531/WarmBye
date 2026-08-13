@@ -44,6 +44,9 @@ public class SecurityConfig {
     @Value("${jwt.expiration}")
     private long jwtExpiration;
 
+    @Value("${app.cors.allowed-origin:http://localhost:5173}")
+    private String allowedOrigin;
+
     private final String[] whiteList = {
             "/api/user/wx-login",
             "/api/auth/login",
@@ -81,7 +84,7 @@ public class SecurityConfig {
     @Bean
     public UrlBasedCorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.addAllowedOrigin("http://localhost:5173");
+        configuration.addAllowedOrigin(allowedOrigin);
         configuration.addAllowedHeader("*");
         configuration.addAllowedMethod("*");
         configuration.setAllowCredentials(true);

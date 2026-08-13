@@ -38,7 +38,7 @@ export default function Navbar() {
     setError('')
     if (!name || !phone || !password) return setError('请填写所有字段')
     if (phone.length < 11) return setError('请输入正确的手机号')
-    if (password.length < 6) return setError('密码至少 6 位')
+      if (password.length < 8) return setError('密码至少 8 位')
     setLoading(true)
     try { await registerUser(name, phone, password); setShowAuth(null); reset() }
     catch (e: any) { setError(e.message) }

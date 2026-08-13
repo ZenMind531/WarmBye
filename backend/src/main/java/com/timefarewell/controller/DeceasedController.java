@@ -13,12 +13,14 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.UUID;
+import java.security.SecureRandom;
 
 @RestController
 @RequestMapping("/api/deceased")
 @RequiredArgsConstructor
 public class DeceasedController {
+    private static final char[] INVITE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789".toCharArray();
+    private static final SecureRandom RANDOM = new SecureRandom();
     private final DeceasedMapper deceasedMapper;
     private final FamilyMemberMapper familyMemberMapper;
     private final UserMapper userMapper;
@@ -115,7 +117,9 @@ public class DeceasedController {
     private String createInviteCode() {
         String code;
         do {
-            code = UUID.randomUUID().toString().replace("-", "").substring(0, 8).toUpperCase();
+            StringBuilder builder = new StringBuilder(12);
+            for (int index = 0; index < 12; index++) builder.append(INVITE_ALPHABET[RANDOM.nextInt(INVITE_ALPHABET.length)]);
+            code = builder.toString();
         } while (deceasedMapper.selectCount(new LambdaQueryWrapper<Deceased>().eq(Deceased::getInviteCode, code)) > 0);
         return code;
     }
