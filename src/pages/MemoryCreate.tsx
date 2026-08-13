@@ -20,6 +20,26 @@ function readAsDataUrl(blob: Blob): Promise<string> {
   })
 }
 
+async function compressPhoto(blob: Blob): Promise<Blob> {
+  const source = await createImageBitmap(blob)
+  const maxEdge = 1920
+  const scale = Math.min(1, maxEdge / Math.max(source.width, source.height))
+  const width = Math.max(1, Math.round(source.width * scale))
+  const height = Math.max(1, Math.round(source.height * scale))
+  const canvas = document.createElement('canvas')
+  canvas.width = width
+  canvas.height = height
+  const context = canvas.getContext('2d')
+  if (!context) throw new Error('照片处理失败，请重试')
+  context.fillStyle = '#ffffff'
+  context.fillRect(0, 0, width, height)
+  context.drawImage(source, 0, 0, width, height)
+  source.close()
+  return new Promise((resolve, reject) => {
+    canvas.toBlob(result => result ? resolve(result) : reject(new Error('照片压缩失败，请重试')), 'image/jpeg', 0.82)
+  })
+}
+
 async function heicToJpegDataUrl(blob: Blob): Promise<string> {
   const jpeg = await heicTo({ blob, type: 'image/jpeg', quality: 0.9 })
   return readAsDataUrl(jpeg)
@@ -138,7 +158,8 @@ export default function MemoryCreate() {
     setLoading(true)
     try {
       for (const preview of previews) {
-        const image = await fetch(preview.src).then(response => response.blob())
+        const originalImage = await fetch(preview.src).then(response => response.blob())
+        const image = await compressPhoto(originalImage)
         const imageUrl = await uploadFile(image, 'memory', `${preview.file.name.replace(/\.[^.]+$/, '')}.jpg`)
         const videoUrl = preview.video ? await uploadFile(preview.video, 'memory', 'live-motion.mp4') : undefined
         await saveMemory({
