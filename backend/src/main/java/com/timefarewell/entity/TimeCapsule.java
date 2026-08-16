@@ -17,7 +17,7 @@ public class TimeCapsule {
     /** 关联逝者ID */
     private Long deceasedId;
 
-    /** 胶囊类型: voice, video */
+    /** 胶囊类型: voice, video, image */
     private String type;
 
     /** 媒体文件 URL */

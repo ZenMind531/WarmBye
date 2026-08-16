@@ -31,6 +31,81 @@ button, a, input, textarea, select {
   -webkit-tap-highlight-color: transparent;
 }
 
+button {
+  transition-property: background-color, border-color, color, box-shadow, opacity, translate;
+  transition-duration: 180ms;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+button:not(:disabled):hover {
+  translate: 0 -2px;
+  box-shadow: 0 7px 16px rgba(38, 55, 46, 0.14);
+}
+
+button:not(:disabled):active {
+  translate: 0 0;
+  box-shadow: 0 2px 5px rgba(38, 55, 46, 0.12);
+  transition-duration: 80ms;
+}
+
+.memory-create-page h1 {
+  color: #26372e;
+  font-size: 3rem;
+  font-weight: 400;
+  letter-spacing: -0.04em;
+}
+
+.memory-create-form input:not([type='file']),
+.memory-create-form textarea,
+.memory-create-form button,
+.memory-create-form .rounded-lg,
+.memory-create-form .rounded-xl,
+.memory-create-form .rounded-full {
+  border-radius: 0;
+}
+
+.memory-create-form input:not([type='file']),
+.memory-create-form textarea {
+  border-color: rgba(38, 55, 46, 0.28);
+  background: #f1f1ea;
+}
+
+.memory-create-form > div > button {
+  border-color: rgba(38, 55, 46, 0.25);
+  background: #f1f1ea;
+}
+
+main label:has(> input),
+main label:has(> textarea),
+main section:has(> textarea) {
+  display: block;
+  border: 1px solid rgba(38, 55, 46, 0.18);
+  background: rgba(247, 247, 241, 0.68);
+  padding: 20px;
+}
+
+main label > input:not([type='file']),
+main label > textarea,
+main section > textarea {
+  border: 1px solid rgba(38, 55, 46, 0.26);
+  background: #f8f8f3;
+  padding-inline: 14px;
+  transition: border-color 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1), background-color 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+main label > textarea,
+main section > textarea {
+  padding-block: 12px;
+}
+
+main label > input:not([type='file']):focus,
+main label > textarea:focus,
+main section > textarea:focus {
+  border-color: #2f5a4b;
+  background: #fbfbf7;
+  box-shadow: 0 0 0 3px rgba(47, 90, 75, 0.12);
+}
+
 button:focus-visible,
 a:focus-visible,
 input:focus-visible,
@@ -83,6 +158,12 @@ select:focus-visible {
   .warmbye-nav .nav-user-name,
   .warmbye-nav .nav-login-label {
     display: none;
+  }
+
+  main label:has(> input),
+  main label:has(> textarea),
+  main section:has(> textarea) {
+    padding: 16px;
   }
 
   input,

@@ -3,7 +3,7 @@ import { request } from '../api'
 export interface CapsuleItem {
   id: string
   title: string
-  type: 'voice' | 'video'
+  type: 'voice' | 'video' | 'image'
   message: string
   unlockAt: string
   status: 'sealed' | 'ready' | 'opened'
@@ -16,7 +16,7 @@ export interface CapsuleItem {
 interface ApiCapsule {
   id: number
   title: string
-  type: 'voice' | 'video'
+  type: 'voice' | 'video' | 'image'
   message?: string
   mediaUrl?: string
   customDate?: string
@@ -29,7 +29,8 @@ interface ApiCapsule {
 function mapCapsule(item: ApiCapsule): CapsuleItem {
   const status = item.status === 'opened' ? 'opened' : item.status === 'ready' || item.status === 'delivered' ? 'ready' : 'sealed'
   return {
-    id: String(item.id), title: item.title, type: item.type === 'video' ? 'video' : 'voice',
+    id: String(item.id), title: item.title,
+    type: item.type === 'video' || item.type === 'image' ? item.type : 'voice',
     message: item.message || '', mediaUrl: item.mediaUrl,
     unlockAt: `${item.nextTriggerDate}T00:00`, status,
     createdAt: item.createdAt || '', openedAt: status === 'opened' ? item.updatedAt : undefined,

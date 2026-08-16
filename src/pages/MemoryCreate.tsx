@@ -181,14 +181,14 @@ export default function MemoryCreate() {
   }
 
   return (
-    <div className="min-h-screen pt-20 pb-20 px-4 sm:px-6" style={{ background: '#faf9f5' }}>
-      <div className="max-w-lg mx-auto">
+    <div className="memory-create-page min-h-screen pt-28 pb-20 px-4 sm:px-6" style={{ background: '#f1f1ea' }}>
+      <div className="max-w-2xl mx-auto">
         <Link to="/memory" className="inline-flex items-center gap-2 text-muted hover:text-ink transition-colors mb-6"><ArrowLeft className="w-4 h-4" /><span className="text-sm">返回</span></Link>
         <h1 className="font-display text-2xl text-ink font-semibold mb-6">添加照片</h1>
 
         {error && <div className="text-xs text-red-500 mb-4 bg-red-50 px-4 py-3 rounded-xl">{error}</div>}
 
-        <div className="bg-white rounded-2xl p-5 sm:p-6 border border-hairline space-y-5">
+        <div className="memory-create-form bg-[#f1f1ea] p-5 sm:p-8 border border-[#26372e]/20 space-y-5">
           {/* Photo upload area */}
           <div>
             <label className="text-xs text-muted font-medium mb-2 block">照片（可多选）</label>
@@ -253,7 +253,7 @@ export default function MemoryCreate() {
           </div>
         </div>
 
-        <button onClick={handleSave} disabled={loading} className="w-full h-12 bg-primary text-white rounded-xl text-sm font-medium hover:bg-primary-active transition-colors disabled:opacity-60 mt-6">
+        <button onClick={handleSave} disabled={loading} className="w-full h-12 rounded-none bg-[#2f5a4b] text-[#f7f7f1] text-sm font-medium hover:bg-[#263f35] transition-colors disabled:opacity-60 mt-6">
           保存 {previews.length > 0 ? `${previews.length} 张` : ''}照片
         </button>
       </div>

@@ -48,14 +48,14 @@ export default function Navbar() {
   const handleKeyDown = (e: React.KeyboardEvent, action: () => void) => { if (e.key === 'Enter') action() }
 
   const pillStyle: React.CSSProperties = {
-    background: 'rgba(241, 241, 234, 0.96)',
-    border: '1px solid rgba(38, 55, 46, 0.12)',
+    background: '#f7f7f1',
+    border: '1px solid rgba(38, 55, 46, 0.18)',
     borderRadius: '0',
   }
 
   const linkStyle = (isActive: boolean): React.CSSProperties => ({
     fontFamily: "'Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif",
-    color: isActive ? '#a9583e' : '#8e8b82',
+    color: isActive ? '#f7f7f1' : '#65746a',
     fontSize: 13, fontWeight: isActive ? 600 : 500,
     letterSpacing: '0.01em', WebkitTapHighlightColor: 'transparent',
     transition: 'color 0.25s ease, font-weight 0.25s ease',
@@ -72,10 +72,10 @@ export default function Navbar() {
               <Link key={item.path} to={item.path}
                 className="flex items-center gap-1 sm:gap-1.5 no-underline py-2 px-1 sm:px-3 rounded-full select-none relative"
                 style={linkStyle(isActive)}
-                onMouseEnter={(e) => { if (!isActive) e.currentTarget.style.color = '#141413' }}
-                onMouseLeave={(e) => { if (!isActive) e.currentTarget.style.color = '#8e8b82' }}
+                onMouseEnter={(e) => { if (!isActive) e.currentTarget.style.color = '#26372e' }}
+                onMouseLeave={(e) => { if (!isActive) e.currentTarget.style.color = '#65746a' }}
               >
-                {isActive && <motion.div layoutId="nav-active-bg" className="absolute inset-1 rounded-full" style={{ background: 'rgba(204,120,92,0.18)' }} transition={{ type: 'spring', stiffness: 400, damping: 30 }} />}
+                {isActive && <motion.div layoutId="nav-active-bg" className="absolute inset-1 rounded-full" style={{ background: '#2f5a4b' }} transition={{ type: 'spring', stiffness: 400, damping: 30 }} />}
                 <span className="nav-label relative z-10">{item.label}</span>
               </Link>
             )
