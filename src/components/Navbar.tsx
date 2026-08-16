@@ -102,7 +102,7 @@ export default function Navbar() {
               )}
             </div>
           ) : (
-            <button onClick={() => { reset(); setShowAuth('login') }}
+            <button onClick={() => nav('/login')}
               className="flex items-center gap-1.5 no-underline py-2 px-2 sm:px-3 rounded-full select-none"
               style={linkStyle(false)}>
               <span style={{ fontSize: 15, lineHeight: 1 }}>👤</span>
