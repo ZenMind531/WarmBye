@@ -26,13 +26,19 @@ interface ApiCapsule {
   updatedAt?: string
 }
 
+function normalizeUnlockAt(value: string) {
+  if (value.includes('T')) return value.slice(0, 16)
+  if (value.includes(' ')) return value.replace(' ', 'T').slice(0, 16)
+  return `${value}T00:00`
+}
+
 function mapCapsule(item: ApiCapsule): CapsuleItem {
   const status = item.status === 'opened' ? 'opened' : item.status === 'ready' || item.status === 'delivered' ? 'ready' : 'sealed'
   return {
     id: String(item.id), title: item.title,
     type: item.type === 'video' || item.type === 'image' ? item.type : 'voice',
     message: item.message || '', mediaUrl: item.mediaUrl,
-    unlockAt: `${item.nextTriggerDate}T00:00`, status,
+    unlockAt: normalizeUnlockAt(item.nextTriggerDate), status,
     createdAt: item.createdAt || '', openedAt: status === 'opened' ? item.updatedAt : undefined,
   }
 }
@@ -47,7 +53,7 @@ export async function saveCapsule(capsule: Omit<CapsuleItem, 'id' | 'createdAt' 
     body: JSON.stringify({
       title: capsule.title, type: capsule.type, message: capsule.message,
       mediaUrl: capsule.mediaUrl, triggerRule: 'custom', customDate: capsule.unlockAt,
-      repeatType: 'once', nextTriggerDate: capsule.unlockAt.slice(0, 10),
+      repeatType: 'once', nextTriggerDate: capsule.unlockAt,
     }),
   })
 }

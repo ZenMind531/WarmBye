@@ -75,7 +75,7 @@ CREATE TABLE IF NOT EXISTS time_capsule (
   trigger_rule VARCHAR(32) NOT NULL DEFAULT 'custom',
   custom_date VARCHAR(32) DEFAULT NULL,
   repeat_type VARCHAR(16) NOT NULL DEFAULT 'once',
-  next_trigger_date DATE NOT NULL,
+  next_trigger_date DATETIME NOT NULL,
   delivery_count INT NOT NULL DEFAULT 0,
   status VARCHAR(16) NOT NULL DEFAULT 'pending',
   enabled TINYINT NOT NULL DEFAULT 1,

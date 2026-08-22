@@ -41,8 +41,8 @@ public class TimeCapsule {
     /** 重复: yearly-每年, once-仅一次 */
     private String repeatType;
 
-    /** 下次推送日期 */
-    private java.time.LocalDate nextTriggerDate;
+    /** 下次推送时间 */
+    private LocalDateTime nextTriggerDate;
 
     /** 推送次数 */
     private Integer deliveryCount;
