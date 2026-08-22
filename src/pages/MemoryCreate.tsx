@@ -6,7 +6,7 @@ import { uploadFile } from '../api'
 import JSZip from 'jszip'
 import { heicTo } from 'heic-to'
 
-interface PreviewItem { src: string; isLive: boolean; video?: Blob; file: File }
+interface PreviewItem { src: string; image: Blob; isLive: boolean; video?: Blob; file: File }
 
 const imageExtensions = /\.(avif|heic|heif|jpe?g|png|webp)$/i
 const heicExtensions = /\.(heic|heif)$/i
@@ -40,9 +40,8 @@ async function compressPhoto(blob: Blob): Promise<Blob> {
   })
 }
 
-async function heicToJpegDataUrl(blob: Blob): Promise<string> {
-  const jpeg = await heicTo({ blob, type: 'image/jpeg', quality: 0.9 })
-  return readAsDataUrl(jpeg)
+async function heicToJpegBlob(blob: Blob): Promise<Blob> {
+  return heicTo({ blob, type: 'image/jpeg', quality: 0.9 })
 }
 
 function getLivpImageEntry(zip: JSZip): string | undefined {
@@ -86,10 +85,8 @@ async function fileToPreview(file: File): Promise<PreviewItem> {
         const isHeic = heicExtensions.test(imgFile)
         const video = videoFile ? await getVideoBlob(zip, videoFile) : undefined
 
-        if (isHeic) {
-          return { src: await heicToJpegDataUrl(blob), isLive: Boolean(video), video, file }
-        }
-        return { src: await readAsDataUrl(blob), isLive: Boolean(video), video, file }
+        const image = isHeic ? await heicToJpegBlob(blob) : blob
+        return { src: await readAsDataUrl(image), image, isLive: Boolean(video), video, file }
       }
       throw new Error(`Live Photo 内未找到图片 (文件列表: ${allFiles.slice(0, 5).join(', ')})`)
     } catch (error: unknown) {
@@ -110,10 +107,10 @@ async function fileToPreview(file: File): Promise<PreviewItem> {
   }
 
   if (file.type.startsWith('image/') || /\.(jpg|jpeg|png|heic|heif|webp)$/i.test(file.name)) {
-    const src = heicExtensions.test(file.name)
-      ? await heicToJpegDataUrl(file)
-      : await readAsDataUrl(file)
-    return { src, isLive: false, file }
+    const image = heicExtensions.test(file.name)
+      ? await heicToJpegBlob(file)
+      : file
+    return { src: await readAsDataUrl(image), image, isLive: false, file }
   }
 
   throw new Error('不支持的文件格式（支持 JPG/PNG/HEIC/Live Photo）')
@@ -158,8 +155,7 @@ export default function MemoryCreate() {
     setLoading(true)
     try {
       for (const preview of previews) {
-        const originalImage = await fetch(preview.src).then(response => response.blob())
-        const image = await compressPhoto(originalImage)
+        const image = await compressPhoto(preview.image)
         const imageUrl = await uploadFile(image, 'memory', `${preview.file.name.replace(/\.[^.]+$/, '')}.jpg`)
         const videoUrl = preview.video ? await uploadFile(preview.video, 'memory', 'live-motion.mp4') : undefined
         await saveMemory({
