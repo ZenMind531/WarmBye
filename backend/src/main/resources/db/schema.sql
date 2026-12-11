@@ -12,6 +12,7 @@ CREATE TABLE IF NOT EXISTS `user` (
   avatar_url VARCHAR(512) DEFAULT NULL,
   phone VARCHAR(20) DEFAULT NULL,
   password_hash VARCHAR(100) DEFAULT NULL,
+  role VARCHAR(16) NOT NULL DEFAULT 'user',
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   deleted TINYINT NOT NULL DEFAULT 0,
@@ -108,8 +109,46 @@ CREATE TABLE IF NOT EXISTS comment (
   PRIMARY KEY (id), KEY idx_comment_target (target_type, target_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='共忆留言';
 
--- 测试账号：13800000000 / 123456
--- BCrypt 哈希由 Spring Security BCryptPasswordEncoder 生成。
-INSERT INTO `user` (openid, nickname, phone, password_hash)
-VALUES ('demo-web-user', '时光旅人', '13800000000', '$2a$10$6IJs6Bj6hSYcdLHPSdt.EOFKY8XA/FFtLPI/rxqOafN2QBe2ptDhG')
+CREATE TABLE IF NOT EXISTS media_asset (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  owner_id BIGINT NOT NULL,
+  purpose VARCHAR(16) NOT NULL,
+  resource_id BIGINT DEFAULT NULL,
+  relative_path VARCHAR(255) NOT NULL,
+  content_type VARCHAR(64) NOT NULL,
+  original_name VARCHAR(255) DEFAULT NULL,
+  size_bytes BIGINT NOT NULL DEFAULT 0,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  deleted TINYINT NOT NULL DEFAULT 0,
+  PRIMARY KEY (id),
+  KEY idx_media_owner (owner_id),
+  KEY idx_media_resource (purpose, resource_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='受保护私密媒体元数据';
+
+CREATE TABLE IF NOT EXISTS psych_assessment (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  user_id BIGINT NOT NULL,
+  scale_code VARCHAR(32) NOT NULL COMMENT '量表编码：SAS / SCL90',
+  stage VARCHAR(32) NOT NULL DEFAULT 'routine' COMMENT '测评阶段：pre-前测 / post-后测 / routine-日常',
+  answers_json TEXT NOT NULL COMMENT '原始作答数组 JSON',
+  raw_score INT NOT NULL COMMENT '原始总分（仅后台可见）',
+  standard_score DECIMAL(6,2) NOT NULL COMMENT '标准分或总均分（仅后台可见）',
+  subscale_json TEXT DEFAULT NULL COMMENT '维度/因子分明细 JSON（仅后台可见）',
+  risk_level VARCHAR(16) NOT NULL DEFAULT 'normal' COMMENT '风险分级：normal/mild/moderate/high（仅后台可见）',
+  clinical_summary VARCHAR(512) NOT NULL COMMENT '科研评估参考结论（仅后台可见）',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  deleted TINYINT NOT NULL DEFAULT 0,
+  PRIMARY KEY (id),
+  KEY idx_assessment_user (user_id, created_at),
+  KEY idx_assessment_scale_risk (scale_code, risk_level, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='心理评估后台科研记录';
+
+-- 普通用户测试账号：13800000000 / 123456
+INSERT INTO `user` (openid, nickname, phone, password_hash, role)
+VALUES ('demo-web-user', '时光旅人', '13800000000', '$2a$10$6IJs6Bj6hSYcdLHPSdt.EOFKY8XA/FFtLPI/rxqOafN2QBe2ptDhG', 'user')
 ON DUPLICATE KEY UPDATE nickname = VALUES(nickname), password_hash = VALUES(password_hash), deleted = 0;
+
+-- 课题组后台研究账号：13900000000 / 123456（可查看心理评估得分与结论）
+INSERT INTO `user` (openid, nickname, phone, password_hash, role)
+VALUES ('admin-researcher', '课题组研究员', '13900000000', '$2a$10$6IJs6Bj6hSYcdLHPSdt.EOFKY8XA/FFtLPI/rxqOafN2QBe2ptDhG', 'admin')
+ON DUPLICATE KEY UPDATE nickname = VALUES(nickname), password_hash = VALUES(password_hash), role = 'admin', deleted = 0;

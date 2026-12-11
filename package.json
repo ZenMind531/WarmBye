@@ -1,12 +1,13 @@
 {
-  "name": "prisma",
+  "name": "warmbye",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.1.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
+    "test": "node --test tests/frontend.test.ts",
     "preview": "vite preview"
   },
   "dependencies": {
@@ -21,10 +22,10 @@
   },
   "devDependencies": {
     "@types/node": "^24.13.3",
+    "autoprefixer": "^10.5.4",
     "@types/react": "^19.2.17",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^6.0.4",
-    "autoprefixer": "^10.5.4",
     "oxlint": "^1.75.0",
     "postcss": "^8.5.26",
     "tailwindcss": "^3.4.19",

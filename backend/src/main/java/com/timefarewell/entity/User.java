@@ -28,6 +28,9 @@ public class User {
 
     private String passwordHash;
 
+    /** 角色：user-普通用户，admin-课题组后台研究人员 */
+    private String role;
+
     /** 创建时间 */
     @TableField(fill = FieldFill.INSERT)
     private LocalDateTime createdAt;

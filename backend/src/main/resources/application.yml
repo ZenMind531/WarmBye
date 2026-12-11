@@ -49,6 +49,11 @@ jwt:
 app:
   cors:
     allowed-origin: ${APP_CORS_ALLOWED_ORIGIN:http://localhost:5173}
+  upload-dir: ${APP_UPLOAD_DIR:/opt/WarmBye/uploads}
+  admin-phones: ${APP_ADMIN_PHONES:13272234156,13900000000}
+  capsule:
+    refresh-interval-ms: ${APP_CAPSULE_REFRESH_MS:60000}
+    notify-webhook-url: ${APP_CAPSULE_NOTIFY_WEBHOOK_URL:}
 
 # 微信小程序
 wechat:

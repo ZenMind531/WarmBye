@@ -52,6 +52,7 @@ public class SecurityConfig {
             "/api/auth/login",
             "/api/auth/register",
             "/api/health/**",
+            "/uploads/system/**",
             "/error"
     };
 
@@ -112,7 +113,7 @@ public class SecurityConfig {
                 if (header == null || !header.startsWith("Bearer ")) {
                     response.setStatus(401);
                     response.setContentType("application/json;charset=UTF-8");
-                    response.getWriter().write("{\"code\":401,\"message\":\"未登录\"}");
+                    response.getWriter().write("{\"code\":401,\"message\":\"未登录\",\"data\":null}");
                     return;
                 }
 
@@ -132,7 +133,7 @@ public class SecurityConfig {
                 } catch (JwtException e) {
                     response.setStatus(401);
                     response.setContentType("application/json;charset=UTF-8");
-                    response.getWriter().write("{\"code\":401,\"message\":\"token无效或已过期\"}");
+                    response.getWriter().write("{\"code\":401,\"message\":\"token无效或已过期\",\"data\":null}");
                 }
             }
         };

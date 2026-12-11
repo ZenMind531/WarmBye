@@ -1,0 +1,133 @@
+name: WarmBye CI & Auto Deploy
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  frontend:
+    name: Frontend Verify & Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run unit tests
+        run: npm test
+
+      - name: Run linter
+        run: npm run lint
+
+      - name: Build production frontend
+        run: npm run build
+
+      - name: Upload frontend dist artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: warmbye-frontend-dist
+          path: dist/
+          retention-days: 14
+
+  backend:
+    name: Backend Test & Package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+          cache: 'maven'
+
+      - name: Run backend unit tests
+        working-directory: backend
+        run: mvn -B test
+
+      - name: Package Spring Boot JAR
+        working-directory: backend
+        run: mvn -B package -DskipTests
+
+      - name: Upload backend release artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: warmbye-backend-release
+          path: |
+            backend/target/timefarewell-api-1.0.0-SNAPSHOT.jar
+            backend/src/main/resources/db/migration-v1.3.sql
+            deploy/remote-deploy.sh
+          retention-days: 14
+
+  deploy:
+    name: Deploy to Cloud Server
+    needs: [ frontend, backend ]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      SERVER_HOST: ${{ secrets.SERVER_HOST }}
+      SERVER_PORT: ${{ secrets.SERVER_PORT || '22' }}
+      SERVER_USER: ${{ secrets.SERVER_USER || 'root' }}
+      SERVER_SSH_KEY: ${{ secrets.SERVER_SSH_KEY }}
+      DB_USER: ${{ secrets.DB_USER || 'root' }}
+      DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+      DB_NAME: ${{ secrets.DB_NAME || 'timefarewell' }}
+      SERVER_FRONTEND_DIR: ${{ secrets.SERVER_FRONTEND_DIR || '/opt/WarmBye/dist' }}
+      SERVER_BACKEND_JAR: ${{ secrets.SERVER_BACKEND_JAR || '/opt/WarmBye/backend/app.jar' }}
+      SERVER_SERVICE_NAME: ${{ secrets.SERVER_SERVICE_NAME || 'warmbye' }}
+    steps:
+      - name: Check deployment secrets
+        id: check_secrets
+        run: |
+          if [ -z "$SERVER_HOST" ] || [ -z "$SERVER_SSH_KEY" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::未检测到 SERVER_HOST 或 SERVER_SSH_KEY Secret，已跳过自动 SSH 部署；前后端构建产物已上传至当前 Actions Artifacts。"
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Download frontend dist
+        if: steps.check_secrets.outputs.configured == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: warmbye-frontend-dist
+          path: release/dist
+
+      - name: Download backend release
+        if: steps.check_secrets.outputs.configured == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: warmbye-backend-release
+          path: release/backend
+
+      - name: Package release tarball & deploy via SSH
+        if: steps.check_secrets.outputs.configured == 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$SERVER_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -p "$SERVER_PORT" -H "$SERVER_HOST" >> ~/.ssh/known_hosts
+
+          tar -czf warmbye-release.tar.gz -C release dist backend
+
+          scp -i ~/.ssh/deploy_key -P "$SERVER_PORT" warmbye-release.tar.gz "${SERVER_USER}@${SERVER_HOST}:/tmp/warmbye-release.tar.gz"
+
+          ssh -i ~/.ssh/deploy_key -p "$SERVER_PORT" "${SERVER_USER}@${SERVER_HOST}" \
+            "DB_USER='${DB_USER}' DB_PASSWORD='${DB_PASSWORD}' DB_NAME='${DB_NAME}' \
+             SERVER_FRONTEND_DIR='${SERVER_FRONTEND_DIR}' \
+             SERVER_BACKEND_JAR='${SERVER_BACKEND_JAR}' \
+             SERVER_SERVICE_NAME='${SERVER_SERVICE_NAME}' \
+             bash -s" < release/backend/deploy/remote-deploy.sh

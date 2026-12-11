@@ -1,7 +1,10 @@
-import { request } from '../api'
+import { request } from '../api.ts'
+
+export const INVITE_CODE_REGEX = /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{12}$/
 
 export interface SharedSpace {
   id: string
+  creatorId: string
   name: string
   relation: string
   dates: string
@@ -21,6 +24,7 @@ export interface SharedNote {
 
 interface ApiSpace {
   id: number
+  creatorId?: number
   name: string
   relationTag?: string
   birthDate?: string
@@ -34,11 +38,20 @@ interface ApiComment {
   id: number
   targetId: number
   userId: number
+  authorName?: string
   content: string
   createdAt?: string
 }
 
 const MEMORY_SPACE_NAME = '我的记忆墙'
+
+export function normalizeInviteCode(raw: string): string {
+  return raw.trim().toUpperCase()
+}
+
+export function isValidInviteCode(raw: string): boolean {
+  return INVITE_CODE_REGEX.test(normalizeInviteCode(raw))
+}
 
 function mapSpace(item: ApiSpace): SharedSpace {
   let introduction = item.biography || ''
@@ -49,8 +62,13 @@ function mapSpace(item: ApiSpace): SharedSpace {
     dates = metadata.dates || dates
   } catch {}
   return {
-    id: String(item.id), name: item.name, relation: item.relationTag || '',
-    dates, introduction, inviteCode: item.inviteCode || '',
+    id: String(item.id),
+    creatorId: item.creatorId != null ? String(item.creatorId) : '',
+    name: item.name,
+    relation: item.relationTag || '',
+    dates,
+    introduction,
+    inviteCode: item.inviteCode || '',
     createdAt: item.createdAt || '',
   }
 }
@@ -67,30 +85,54 @@ export async function getSharedSpace(id: string): Promise<SharedSpace | undefine
 export async function getSharedNotes(spaceId: string, currentUser?: { id: string; name: string } | null): Promise<SharedNote[]> {
   const notes = await request<ApiComment[]>(`/comments?targetType=deceased&targetId=${spaceId}`)
   return notes.map(note => ({
-    id: String(note.id), spaceId, authorId: String(note.userId),
-    author: String(note.userId) === currentUser?.id ? currentUser.name : '一位家人',
-    content: note.content, createdAt: note.createdAt || '',
+    id: String(note.id),
+    spaceId,
+    authorId: String(note.userId),
+    author: note.authorName?.trim() || (String(note.userId) === currentUser?.id ? currentUser.name : '一位家人'),
+    content: note.content,
+    createdAt: note.createdAt || '',
   }))
 }
 
-export async function saveSharedSpace(space: Omit<SharedSpace, 'id' | 'inviteCode' | 'createdAt'>): Promise<SharedSpace> {
+export async function saveSharedSpace(space: Omit<SharedSpace, 'id' | 'creatorId' | 'inviteCode' | 'createdAt'>): Promise<SharedSpace> {
   const saved = await request<ApiSpace>('/deceased', {
     method: 'POST',
-    body: JSON.stringify({ name: space.name, relationTag: space.relation, biography: JSON.stringify({ introduction: space.introduction, dates: space.dates }), visibility: 'family' }),
+    body: JSON.stringify({
+      name: space.name,
+      relationTag: space.relation,
+      biography: JSON.stringify({ introduction: space.introduction, dates: space.dates }),
+      visibility: 'family',
+    }),
   })
   return mapSpace(saved)
 }
 
 export async function joinSharedSpace(inviteCode: string): Promise<SharedSpace> {
-  return mapSpace(await request<ApiSpace>(`/deceased/join?inviteCode=${encodeURIComponent(inviteCode)}`, { method: 'POST' }))
+  const normalized = normalizeInviteCode(inviteCode)
+  if (!isValidInviteCode(normalized)) {
+    throw new Error('请输入 12 位有效邀请码')
+  }
+  return mapSpace(
+    await request<ApiSpace>('/deceased/join', {
+      method: 'POST',
+      body: JSON.stringify({ inviteCode: normalized }),
+    }),
+  )
 }
 
-export async function saveSharedNote(spaceId: string, content: string, author: string): Promise<SharedNote> {
+export async function saveSharedNote(spaceId: string, content: string, authorFallback: string): Promise<SharedNote> {
   const item = await request<ApiComment>('/comments', {
     method: 'POST',
     body: JSON.stringify({ targetType: 'deceased', targetId: Number(spaceId), content }),
   })
-  return { id: String(item.id), spaceId, authorId: String(item.userId), author, content: item.content, createdAt: item.createdAt || '' }
+  return {
+    id: String(item.id),
+    spaceId,
+    authorId: String(item.userId),
+    author: item.authorName?.trim() || authorFallback,
+    content: item.content,
+    createdAt: item.createdAt || '',
+  }
 }
 
 export async function deleteSharedSpace(id: string): Promise<void> {

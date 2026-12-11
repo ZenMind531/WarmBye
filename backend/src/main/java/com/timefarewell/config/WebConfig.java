@@ -15,7 +15,11 @@ public class WebConfig implements WebMvcConfigurer {
 
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
-        String location = Path.of(uploadDir).toAbsolutePath().normalize().toUri().toString();
-        registry.addResourceHandler("/uploads/**").addResourceLocations(location).setCachePeriod(604800);
+        // 仅允许首页公开背景视频等系统公共素材匿名读取，用户上传的 memory/capsule 私密媒体全部走 /api/media 鉴权
+        String systemLocation = Path.of(uploadDir, "system").toAbsolutePath().normalize().toUri().toString();
+        if (!systemLocation.endsWith("/")) {
+            systemLocation = systemLocation + "/";
+        }
+        registry.addResourceHandler("/uploads/system/**").addResourceLocations(systemLocation).setCachePeriod(604800);
     }
 }
