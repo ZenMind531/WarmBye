@@ -1,4 +1,4 @@
-name: WarmBye CI & Auto Deploy
+name: WarmBye CI & Release Package
 
 on:
   push:
@@ -6,6 +6,9 @@ on:
   pull_request:
     branches: [ main ]
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   frontend:
@@ -69,71 +72,42 @@ jobs:
             backend/src/main/resources/db/migration-v1.3.sql
           retention-days: 14
 
-  deploy:
-    name: Deploy to Cloud Server
+  publish-release:
+    name: Publish Release Bundle (Zero Inbound SSH)
     needs: [ frontend, backend ]
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     env:
-      SERVER_HOST: ${{ secrets.SERVER_HOST }}
-      SERVER_PORT: ${{ secrets.SERVER_PORT || '22' }}
-      SERVER_USER: ${{ secrets.SERVER_USER || 'root' }}
-      SERVER_SSH_KEY: ${{ secrets.SERVER_SSH_KEY }}
-      DB_USER: ${{ secrets.DB_USER || 'root' }}
-      DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
-      DB_NAME: ${{ secrets.DB_NAME || 'timefarewell' }}
-      SERVER_FRONTEND_DIR: ${{ secrets.SERVER_FRONTEND_DIR || '/opt/WarmBye/dist' }}
-      SERVER_BACKEND_JAR: ${{ secrets.SERVER_BACKEND_JAR || '/opt/WarmBye/backend/app.jar' }}
-      SERVER_SERVICE_NAME: ${{ secrets.SERVER_SERVICE_NAME || 'warmbye' }}
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
 
-      - name: Check deployment secrets
-        id: check_secrets
-        run: |
-          if [ -z "$SERVER_HOST" ] || [ -z "$SERVER_SSH_KEY" ]; then
-            echo "configured=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::未检测到 SERVER_HOST 或 SERVER_SSH_KEY Secret，已跳过自动 SSH 部署；前后端构建产物已上传至当前 Actions Artifacts。"
-          else
-            echo "configured=true" >> "$GITHUB_OUTPUT"
-          fi
-
       - name: Download frontend dist
-        if: steps.check_secrets.outputs.configured == 'true'
         uses: actions/download-artifact@v4
         with:
           name: warmbye-frontend-dist
           path: release/dist
 
       - name: Download backend release
-        if: steps.check_secrets.outputs.configured == 'true'
         uses: actions/download-artifact@v4
         with:
           name: warmbye-backend-release
           path: release/backend
 
-      - name: Package release tarball & deploy via SSH
-        if: steps.check_secrets.outputs.configured == 'true'
+      - name: Assemble warmbye-release.tar.gz & publish to GitHub Releases
         run: |
           set -euo pipefail
-          CLEAN_HOST="$(printf '%s' "$SERVER_HOST" | tr -d '[:space:]')"
-          CLEAN_PORT="$(printf '%s' "$SERVER_PORT" | tr -d '[:space:]')"
-          CLEAN_USER="$(printf '%s' "$SERVER_USER" | tr -d '[:space:]')"
+          cp deploy/remote-deploy.sh release/remote-deploy.sh
+          chmod +x release/remote-deploy.sh
+          tar -czf warmbye-release.tar.gz -C release dist backend remote-deploy.sh
 
-          mkdir -p ~/.ssh
-          chmod 700 ~/.ssh
-          printf '%s\n' "$SERVER_SSH_KEY" | tr -d '\r' > ~/.ssh/deploy_key
-          chmod 600 ~/.ssh/deploy_key
-
-          SSH_OPTS="-i ~/.ssh/deploy_key -o StrictHostKeyChecking=accept-new -o ConnectTimeout=30 -o ServerAliveInterval=15"
-
-          tar -czf warmbye-release.tar.gz -C release dist backend
-
-          scp $SSH_OPTS -P "$CLEAN_PORT" warmbye-release.tar.gz "${CLEAN_USER}@${CLEAN_HOST}:/tmp/warmbye-release.tar.gz"
-
-          ssh $SSH_OPTS -p "$CLEAN_PORT" "${CLEAN_USER}@${CLEAN_HOST}" \
-            "DB_USER='${DB_USER}' DB_PASSWORD='${DB_PASSWORD}' DB_NAME='${DB_NAME}' \
-             SERVER_FRONTEND_DIR='${SERVER_FRONTEND_DIR}' \
-             SERVER_BACKEND_JAR='${SERVER_BACKEND_JAR}' \
-             SERVER_SERVICE_NAME='${SERVER_SERVICE_NAME}' \
-             bash -s" < deploy/remote-deploy.sh
+          SHORT_SHA="${GITHUB_SHA::7}"
+          if gh release view latest >/dev/null 2>&1; then
+            gh release upload latest warmbye-release.tar.gz deploy/server-upgrade.sh --clobber
+            gh release edit latest --title "WarmBye Latest Build (${SHORT_SHA})" --notes "Automated verified build from commit ${GITHUB_SHA}"
+          else
+            gh release create latest warmbye-release.tar.gz deploy/server-upgrade.sh \
+              --title "WarmBye Latest Build (${SHORT_SHA})" \
+              --notes "Automated verified build from commit ${GITHUB_SHA}" \
+              --latest
+          fi
