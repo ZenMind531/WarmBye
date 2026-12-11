@@ -94,19 +94,20 @@ jobs:
           name: warmbye-backend-release
           path: release/backend
 
-      - name: Assemble warmbye-release.tar.gz & publish to GitHub Releases
+      - name: Assemble release bundles & publish to GitHub Releases
         run: |
           set -euo pipefail
           cp deploy/remote-deploy.sh release/remote-deploy.sh
           chmod +x release/remote-deploy.sh
+          tar -czf warmbye-frontend-dist.tar.gz -C release/dist .
           tar -czf warmbye-release.tar.gz -C release dist backend remote-deploy.sh
 
           SHORT_SHA="${GITHUB_SHA::7}"
           if gh release view latest >/dev/null 2>&1; then
-            gh release upload latest warmbye-release.tar.gz deploy/server-upgrade.sh --clobber
+            gh release upload latest warmbye-frontend-dist.tar.gz warmbye-release.tar.gz deploy/server-upgrade.sh --clobber
             gh release edit latest --title "WarmBye Latest Build (${SHORT_SHA})" --notes "Automated verified build from commit ${GITHUB_SHA}"
           else
-            gh release create latest warmbye-release.tar.gz deploy/server-upgrade.sh \
+            gh release create latest warmbye-frontend-dist.tar.gz warmbye-release.tar.gz deploy/server-upgrade.sh \
               --title "WarmBye Latest Build (${SHORT_SHA})" \
               --notes "Automated verified build from commit ${GITHUB_SHA}" \
               --latest
